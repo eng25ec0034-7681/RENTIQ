@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "RENTIT - Rent Smart. Spend Less.",
     short_name: "RENTIT",
-    description: "Student-only platform for rentals, printing/Xerox and delivery.",
+    description: "Dayananda Sagar University community platform for rentals, printing/Xerox and delivery.",
     start_url: "/",
     display: "standalone",
     background_color: "#090D16",

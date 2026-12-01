@@ -7,7 +7,7 @@ import Splash from "@/components/splash";
 
 export const metadata: Metadata = {
   title: "RENTIT - Rent Smart. Spend Less.",
-  description: "Student-only platform for rentals, printing/Xerox and delivery.",
+  description: "Dayananda Sagar University community platform for rentals, printing/Xerox and delivery.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

@@ -118,7 +118,7 @@ export default function MessagesPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-0.5">
                     <h3 className="text-sm font-bold text-white truncate group-hover:text-brand-teal transition">
-                      {other?.name || "Campus Student"}
+                      {other?.name || "Campus Member"}
                     </h3>
                     {lastMsg && (
                       <span className="text-[10px] text-slate-500 shrink-0">

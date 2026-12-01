@@ -48,7 +48,7 @@ export default async function HomePage() {
           </span>
           <span className="text-sm font-extrabold tracking-tight">RENTIT</span>
           <span className="ml-auto text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/20">
-            Student
+            DSU community
           </span>
         </div>
 
@@ -56,7 +56,7 @@ export default async function HomePage() {
           Find it. Rent it. Save it.
         </h1>
         <p className="rq-hero-sub text-sm mt-1.5">
-          Everything students need, all in one place.
+          Everything the DSU community needs, all in one place.
         </p>
 
         <form action="/search" method="get" className="rq-hero-search relative mt-4">

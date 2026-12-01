@@ -6,7 +6,7 @@ export default function GivePage() {
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-white tracking-tight">Give Something to Rent</h1>
         <p className="text-sm text-slate-400 mt-1">
-          List your items for rent and earn money from fellow students on campus.
+          List your items for rent and earn money from students, faculty and staff of DSU.
         </p>
       </header>
 

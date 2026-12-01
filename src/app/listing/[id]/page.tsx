@@ -184,7 +184,7 @@ export default async function ListingDetailPage({
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white">{ownerProfile.name}</h3>
-                <p className="text-xs text-slate-400">{ownerProfile.college || "Campus Student"}</p>
+                <p className="text-xs text-slate-400">{ownerProfile.college || "Campus Member"}</p>
               </div>
             </div>
             {ownerProfile.verification_status === "APPROVED" && (

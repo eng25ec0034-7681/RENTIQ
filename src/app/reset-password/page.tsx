@@ -53,7 +53,7 @@ export default function ResetPasswordPage() {
         <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-white tracking-tight">Reset Password</h1>
           <p className="text-xs text-slate-400 mt-2">
-            Enter your student email address and we&apos;ll send you a link to reset your password.
+            Enter your DSU email address and we&apos;ll send you a link to reset your password.
           </p>
         </div>
 
@@ -77,7 +77,7 @@ export default function ResetPasswordPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-              Student Email
+              DSU Email
             </label>
             <div className="relative">
               <Mail className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-500" />
@@ -86,7 +86,7 @@ export default function ResetPasswordPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@college.edu"
+                placeholder="name@dsu.edu.in"
                 className="w-full pl-11 pr-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition min-h-[44px]"
               />
             </div>

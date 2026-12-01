@@ -39,7 +39,7 @@ export default async function RentPage({
       <header className="mb-5">
         <h1 className="text-2xl font-bold text-white tracking-tight">Rent Something</h1>
         <p className="text-sm text-slate-400 mt-1">
-          Everything students are lending on your campus right now.
+          Everything the DSU community is lending on campus right now.
         </p>
       </header>
 

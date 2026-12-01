@@ -266,7 +266,7 @@ export default function ProfilePage() {
     <div className="flex-1 px-4 py-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-white">Student Profile</h1>
+        <h1 className="text-2xl font-bold text-white">DSU Profile</h1>
         <button
           onClick={handleLogout}
           className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl hover:bg-red-500/20 transition min-h-[44px]"
@@ -318,7 +318,7 @@ export default function ProfilePage() {
             id="profile-photo-input"
           />
         </div>
-        <h2 className="text-xl font-bold text-white mb-0.5">{profile?.name || "Student"}</h2>
+        <h2 className="text-xl font-bold text-white mb-0.5">{profile?.name || "DSU Member"}</h2>
         <p className="text-xs text-slate-400 mb-3">{userEmail}</p>
 
         {/* Verification Status Badge */}
@@ -364,7 +364,7 @@ export default function ProfilePage() {
           </div>
           <div className="text-left">
             <div className="text-sm font-semibold text-white">Messages</div>
-            <div className="text-[11px] text-slate-400">Chats with students</div>
+            <div className="text-[11px] text-slate-400">Chats with DSU members</div>
           </div>
         </Link>
       </div>
@@ -466,7 +466,7 @@ export default function ProfilePage() {
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Tell other students a bit about yourself..."
+              placeholder="Tell the DSU community a bit about yourself..."
               className="w-full pl-11 pr-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition resize-none"
             />
           </div>

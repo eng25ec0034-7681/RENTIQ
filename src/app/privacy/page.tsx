@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           </h2>
           <ul className="space-y-2 pl-4">
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              Name, student email, and mobile number.
+              Name, DSU email, and mobile number.
             </li>
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
               PAN and bank details for partners (sent to our payment provider, not stored by us).

@@ -50,7 +50,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-3xl font-extrabold text-white tracking-tight">RENTIT</h1>
           <p className="text-sm text-brand-teal font-medium mt-1">Rent Smart. Spend Less.</p>
-          <p className="text-xs text-slate-400 mt-2">Log in to your student account</p>
+          <p className="text-xs text-slate-400 mt-2">Log in to your DSU account</p>
         </div>
 
         {/* Error Alert */}
@@ -65,7 +65,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-              Student Email
+              DSU Email
             </label>
             <div className="relative">
               <Mail className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-500" />
@@ -74,7 +74,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@college.edu"
+                placeholder="name@dsu.edu.in"
                 className="w-full pl-11 pr-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition min-h-[44px]"
               />
             </div>
@@ -122,6 +122,11 @@ export default function LoginPage() {
               </>
             )}
           </button>
+          <p className="mt-3 text-xs text-slate-400 text-center">
+            Sign in with your college email —{" "}
+            <span className="font-mono font-semibold text-slate-200">@dsu.edu.in</span>.{" "}
+            Students, faculty and staff can all use RENTIT.
+          </p>
         </form>
 
         {/* Signup Link */}

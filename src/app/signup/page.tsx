@@ -96,7 +96,7 @@ export default function SignupPage() {
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-              Student Email
+              DSU Email
             </label>
             <div className="relative">
               <Mail className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-500" />
@@ -105,7 +105,7 @@ export default function SignupPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@college.edu"
+                placeholder="name@dsu.edu.in"
                 className="w-full pl-11 pr-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition min-h-[44px]"
               />
             </div>

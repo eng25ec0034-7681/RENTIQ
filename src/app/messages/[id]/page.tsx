@@ -239,7 +239,7 @@ export default function ChatRoomPage() {
           <div>
             <div className="flex items-center gap-1.5">
               <h2 className="text-sm font-bold text-white truncate max-w-[160px]">
-                {otherUser?.name || "Student"}
+                {otherUser?.name || "Campus Member"}
               </h2>
               {otherUser?.verification_status === "APPROVED" && (
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -271,7 +271,7 @@ export default function ChatRoomPage() {
                 className="w-full text-left px-3 py-2 text-rose-400 hover:bg-slate-800 rounded-lg flex items-center gap-2 min-h-[44px] min-w-[44px]"
               >
                 <ShieldAlert className="w-4 h-4" />
-                Report Student
+                Report User
               </button>
               <button
                 onClick={handleBlockUser}
@@ -279,7 +279,7 @@ export default function ChatRoomPage() {
                 className="w-full text-left px-3 py-2 text-slate-300 hover:bg-slate-800 rounded-lg flex items-center gap-2 min-h-[44px] min-w-[44px]"
               >
                 <UserX className="w-4 h-4" />
-                {isBlocked ? "Unblock Student" : "Block Student"}
+                {isBlocked ? "Unblock User" : "Block User"}
               </button>
             </div>
           )}
@@ -311,7 +311,7 @@ export default function ChatRoomPage() {
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
         {messages.length === 0 ? (
           <div className="text-center py-12 text-slate-500 text-xs">
-            Start your chat with {otherUser?.name || "the student"}! Ask about item pickup time, condition, or location.
+            Start your chat with {otherUser?.name || "this member"}! Ask about item pickup time, condition, or location.
           </div>
         ) : (
           messages.map((m) => {
@@ -391,7 +391,7 @@ export default function ChatRoomPage() {
           <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl">
             <h3 className="text-base font-bold text-white mb-2">Report User</h3>
             <p className="text-xs text-slate-400 mb-3">
-              Help keep our student campus platform safe. Describe the issue:
+              Help keep our DSU community platform safe. Describe the issue:
             </p>
             <form onSubmit={handleReport} className="space-y-3">
               <textarea
