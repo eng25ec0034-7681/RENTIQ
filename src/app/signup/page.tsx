@@ -3,21 +3,43 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { User, Mail, Lock, ArrowRight, AlertCircle, Loader2, CheckCircle2 } from "lucide-react";
+import { User, Mail, Lock, ArrowRight, AlertCircle, Loader2, CheckCircle2, Check } from "lucide-react";
 
 export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
+  const passwordsMatch =
+    confirmPassword.length > 0 && password === confirmPassword;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setPasswordError(null);
+    setConfirmError(null);
+
+    let hasValidationError = false;
+    if (password.length < 8) {
+      setPasswordError("Password must be at least 8 characters");
+      hasValidationError = true;
+    }
+    if (password !== confirmPassword) {
+      setConfirmError("Passwords do not match");
+      hasValidationError = true;
+    }
+    if (hasValidationError) {
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -120,13 +142,56 @@ export default function SignupPage() {
               <input
                 type="password"
                 required
-                minLength={6}
+                autoComplete="new-password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setPasswordError(null);
+                  setConfirmError(null);
+                }}
+                placeholder="At least 8 characters"
                 className="w-full pl-11 pr-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition min-h-[44px]"
               />
             </div>
+            {passwordError && (
+              <p className="mt-1.5 text-xs text-red-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{passwordError}</span>
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+              Confirm password
+            </label>
+            <div className="relative">
+              <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-500" />
+              <input
+                type="password"
+                required
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  setPasswordError(null);
+                  setConfirmError(null);
+                }}
+                placeholder="Re-enter your password"
+                className={`w-full pl-11 pr-10 py-3 bg-slate-900 border rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition min-h-[44px] ${
+                  passwordsMatch ? "!border-emerald-500" : "border-slate-800"
+                }`}
+              />
+              {passwordsMatch && (
+                <Check className="w-4 h-4 absolute right-3.5 top-4 text-emerald-400" />
+              )}
+            </div>
+            {confirmError && (
+              <p className="mt-1.5 text-xs text-red-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{confirmError}</span>
+              </p>
+            )}
           </div>
 
           {/* Terms checkbox */}
