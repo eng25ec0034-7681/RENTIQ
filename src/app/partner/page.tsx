@@ -46,6 +46,9 @@ export default function PartnerPage() {
   const seenOfferIdsRef = useRef<Set<string>>(new Set());
   const isInitialLoadRef = useRef(true);
   const activeOscillatorsRef = useRef<Set<OscillatorNode>>(new Set());
+  const activeGainsRef = useRef<Set<GainNode>>(new Set());
+  const alarmIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const alarmTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offersInFlightRef = useRef(false);
   const profileRef = useRef<PartnerProfile | null>(null);
   const togglingRef = useRef(false);
@@ -74,55 +77,117 @@ export default function PartnerPage() {
     });
   }, []);
 
-  const playAlert = useCallback(() => {
+  const stopAlarm = useCallback(() => {
+    if (alarmIntervalRef.current !== null) {
+      clearInterval(alarmIntervalRef.current);
+      alarmIntervalRef.current = null;
+    }
+    if (alarmTimeoutRef.current !== null) {
+      clearTimeout(alarmTimeoutRef.current);
+      alarmTimeoutRef.current = null;
+    }
+
+    activeOscillatorsRef.current.forEach((osc) => {
+      try {
+        if (typeof osc.stop === "function") osc.stop();
+        if (typeof osc.disconnect === "function") osc.disconnect();
+      } catch {}
+    });
+    activeOscillatorsRef.current.clear();
+
+    activeGainsRef.current.forEach((gainNode) => {
+      try {
+        if (typeof gainNode.disconnect === "function") gainNode.disconnect();
+      } catch {}
+    });
+    activeGainsRef.current.clear();
+
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      try {
+        navigator.vibrate(0);
+      } catch {}
+    }
+  }, []);
+
+  const startAlarm = useCallback(() => {
+    stopAlarm();
     try {
       const ctx = ctxRef.current;
-      if (!ctx || ctx.state === "closed") return;
-      if (typeof ctx.resume === "function" && ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
-      }
-      if (typeof ctx.createOscillator === "function" && typeof ctx.createGain === "function") {
-        const now = ctx.currentTime;
-        const duration = 0.35;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = "sine";
-        if (osc.frequency && typeof osc.frequency.setValueAtTime === "function") {
-          osc.frequency.setValueAtTime(880, now);
-          osc.frequency.setValueAtTime(1320, now + duration / 2);
-        } else if (osc.frequency) {
-          osc.frequency.value = 880;
+      if (ctx && ctx.state !== "closed") {
+        if (typeof ctx.resume === "function" && ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
         }
-
-        if (gain.gain && typeof gain.gain.setValueAtTime === "function") {
-          gain.gain.setValueAtTime(0.001, now);
-          if (typeof gain.gain.exponentialRampToValueAtTime === "function") {
-            gain.gain.exponentialRampToValueAtTime(0.3, now + 0.03);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        if (typeof ctx.createOscillator === "function" && typeof ctx.createGain === "function") {
+          const now = ctx.currentTime;
+          const masterGain = ctx.createGain();
+          if (masterGain.gain && typeof masterGain.gain.setValueAtTime === "function") {
+            masterGain.gain.setValueAtTime(0.35, now);
+          } else if (masterGain.gain) {
+            masterGain.gain.value = 0.35;
           }
-        }
+          if (ctx.destination) {
+            masterGain.connect(ctx.destination);
+          }
+          activeGainsRef.current.add(masterGain);
 
-        osc.connect(gain);
-        if (ctx.destination) {
-          gain.connect(ctx.destination);
-        }
-        if (typeof osc.start === "function") {
-          osc.start(now);
-        }
-        if (typeof osc.stop === "function") {
-          osc.stop(now + duration);
-        }
+          const gate1 = ctx.createGain();
+          const gate2 = ctx.createGain();
+          gate1.gain.setValueAtTime(1, now);
+          gate2.gain.setValueAtTime(0, now);
+          gate1.connect(masterGain);
+          gate2.connect(masterGain);
+          activeGainsRef.current.add(gate1);
+          activeGainsRef.current.add(gate2);
 
-        activeOscillatorsRef.current.add(osc);
-        osc.onended = () => {
-          activeOscillatorsRef.current.delete(osc);
-        };
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          osc1.type = "sine";
+          osc2.type = "sine";
+          if (osc1.frequency && typeof osc1.frequency.setValueAtTime === "function") {
+            osc1.frequency.setValueAtTime(700, now);
+          } else if (osc1.frequency) {
+            osc1.frequency.value = 700;
+          }
+          if (osc2.frequency && typeof osc2.frequency.setValueAtTime === "function") {
+            osc2.frequency.setValueAtTime(1100, now);
+          } else if (osc2.frequency) {
+            osc2.frequency.value = 1100;
+          }
+
+          osc1.connect(gate1);
+          osc2.connect(gate2);
+
+          if (typeof osc1.start === "function") osc1.start(now);
+          if (typeof osc2.start === "function") osc2.start(now);
+          if (typeof osc1.stop === "function") osc1.stop(now + 10);
+          if (typeof osc2.stop === "function") osc2.stop(now + 10);
+
+          activeOscillatorsRef.current.add(osc1);
+          activeOscillatorsRef.current.add(osc2);
+          osc1.onended = () => activeOscillatorsRef.current.delete(osc1);
+          osc2.onended = () => activeOscillatorsRef.current.delete(osc2);
+
+          let high = false;
+          alarmIntervalRef.current = setInterval(() => {
+            high = !high;
+            const t = ctx.currentTime;
+            if (gate1.gain && typeof gate1.gain.setValueAtTime === "function") {
+              gate1.gain.setValueAtTime(high ? 0 : 1, t);
+            }
+            if (gate2.gain && typeof gate2.gain.setValueAtTime === "function") {
+              gate2.gain.setValueAtTime(high ? 1 : 0, t);
+            }
+          }, 450);
+
+          alarmTimeoutRef.current = setTimeout(() => {
+            stopAlarm();
+          }, 10000);
+        }
       }
 
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
         try {
-          navigator.vibrate([200, 100, 200]);
+          navigator.vibrate([400, 200, 400, 200, 400]);
         } catch {
           // ignore error if vibrate not permitted or unsupported
         }
@@ -130,17 +195,11 @@ export default function PartnerPage() {
     } catch {
       // AudioContext error handling
     }
-  }, []);
+  }, [stopAlarm]);
 
   useEffect(() => {
     return () => {
-      activeOscillatorsRef.current.forEach((osc) => {
-        try {
-          if (typeof osc.stop === "function") osc.stop();
-          if (typeof osc.disconnect === "function") osc.disconnect();
-        } catch {}
-      });
-      activeOscillatorsRef.current.clear();
+      stopAlarm();
 
       if (ctxRef.current && ctxRef.current.state !== "closed") {
         try {
@@ -150,7 +209,7 @@ export default function PartnerPage() {
         } catch {}
       }
     };
-  }, []);
+  }, [stopAlarm]);
 
   const handleEnableAlerts = useCallback(async () => {
     try {
@@ -248,7 +307,7 @@ export default function PartnerPage() {
           isInitialLoadRef.current = false;
         } else if (hasNewOffer) {
           if (alertsEnabledRef.current) {
-            playAlert();
+            startAlarm();
           }
           setShowAlertOverlay(true);
         }
@@ -267,7 +326,7 @@ export default function PartnerPage() {
       offersInFlightRef.current = false;
       if (!silent) setOffersLoading(false);
     }
-  }, [playAlert, updateOffers]);
+  }, [startAlarm, updateOffers]);
 
   useEffect(() => {
     profileRef.current = profile;
@@ -333,6 +392,7 @@ export default function PartnerPage() {
 
   const handleAccept = useCallback(async (offer: OfferItem) => {
     if (workingOfferIdRef.current) return;
+    stopAlarm();
     workingOfferIdRef.current = offer.id;
     setWorkingOfferId(offer.id);
     setWorkingAction("accept");
@@ -367,10 +427,11 @@ export default function PartnerPage() {
       setWorkingOfferId(null);
       setWorkingAction(null);
     }
-  }, [loadOffers]);
+  }, [loadOffers, stopAlarm]);
 
   const handleReject = useCallback(async (offer: OfferItem) => {
     if (workingOfferIdRef.current) return;
+    stopAlarm();
     workingOfferIdRef.current = offer.id;
     setWorkingOfferId(offer.id);
     setWorkingAction("reject");
@@ -405,15 +466,16 @@ export default function PartnerPage() {
       setWorkingOfferId(null);
       setWorkingAction(null);
     }
-  }, [loadOffers]);
+  }, [loadOffers, stopAlarm]);
 
   const handleRefreshOffers = useCallback(() => {
     loadOffers();
   }, [loadOffers]);
 
   const handleDismissOverlay = useCallback(() => {
+    stopAlarm();
     setShowAlertOverlay(false);
-  }, []);
+  }, [stopAlarm]);
 
   const formatTime = (isoString: string) => {
     try {
@@ -692,6 +754,7 @@ export default function PartnerPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    stopAlarm();
                     setShowAlertOverlay(false);
                     handleAccept(offers[0]);
                   }}
@@ -702,6 +765,7 @@ export default function PartnerPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    stopAlarm();
                     setShowAlertOverlay(false);
                     setDismissedAlertFor((prev) => [...prev, offers[0].id]);
                     handleReject(offers[0]);
