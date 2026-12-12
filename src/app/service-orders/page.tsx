@@ -562,13 +562,13 @@ export default function ServiceOrdersPage() {
                   </div>
 
                   <div className="flex items-center justify-between pl-7 pt-1 border-t border-slate-800/80">
-                    <div className="text-base text-slate-300">
+                    <div className="text-base text-slate-600">
                       Total:{" "}
-                      <span className="font-bold text-white">
+                      <span className="font-bold text-slate-600">
                         ₹{order.total_amount}
                       </span>
                     </div>
-                    <div className="text-base text-slate-300">
+                    <div className="text-base text-slate-600">
                       Payment: {order.payment_status}
                     </div>
                   </div>
@@ -714,7 +714,7 @@ export default function ServiceOrdersPage() {
 
                 <Link
                   href={`/service-orders/${order.order_id}?kind=${order.kind}`}
-                  className="min-h-[44px] w-full px-4 py-2 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-sm font-semibold rounded-xl flex items-center justify-between transition"
+                  className="min-h-[44px] w-full px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-semibold rounded-xl flex items-center justify-between transition"
                 >
                   <span>Order details</span>
                   <ChevronRight className="w-4 h-4 text-slate-400" />

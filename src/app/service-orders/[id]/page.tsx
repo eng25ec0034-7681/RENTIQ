@@ -249,10 +249,10 @@ export default function ServiceOrderDetailPage() {
             </div>
 
             <div className="flex items-center justify-between pl-7 pt-2 border-t border-slate-800/80">
-              <div className="text-slate-300">
-                Total: <span className="font-bold text-white">₹{order.total_amount}</span>
+              <div className="text-slate-600">
+                Total: <span className="font-bold text-slate-600">₹{order.total_amount}</span>
               </div>
-              <div className="text-slate-300">Payment: {order.payment_status}</div>
+              <div className="text-slate-600">Payment: {order.payment_status}</div>
             </div>
           </div>
 
