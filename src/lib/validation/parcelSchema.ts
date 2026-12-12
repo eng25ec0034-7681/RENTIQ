@@ -4,7 +4,7 @@ import { MAX_PARCEL_WEIGHT_KG } from "@/lib/parcel/parcelRules";
 export const PARCEL_PAYMENT_METHODS = ["CASH", "UPI"] as const;
 
 export const parcelSchema = z.object({
-  pickup_zone: z.string().trim().min(2).max(60),
+  pickup_zone: z.string().trim().min(2).max(60).nullable().optional().transform((v) => v ?? ""),
   drop_point: z
     .string({ required_error: "Drop point is required" })
     .trim()
@@ -28,7 +28,7 @@ export const parcelSchema = z.object({
     errorMap: () => ({ message: "Payment method must be CASH or UPI" }),
   }),
   contact_phone: z.string().regex(/^[6-9][0-9]{9}$/, { message: "Enter a valid 10-digit mobile number" }),
-  pickup_location: z.string().trim().max(120).optional(),
+  pickup_location: z.string().trim().max(120).nullable().optional().transform((v) => v ?? ""),
 });
 
 export type ParcelInput = z.infer<typeof parcelSchema>;

@@ -98,6 +98,7 @@ describe("Parcel Schema Validation", () => {
     weight_kg: 2.5,
     no_banned_items: true,
     payment_method: "CASH",
+    contact_phone: "9876543210",
   };
 
   it("8.1 Weight 5.5 kg is rejected; 5 kg is accepted", () => {
@@ -160,6 +161,7 @@ describe("Parcel Route POST Integration Handler", () => {
     weight_kg: 1.5,
     no_banned_items: true,
     payment_method: "UPI",
+    contact_phone: "9876543210",
   };
 
   it("8.1 Rejects weight_kg of 5.5 kg and accepts weight_kg of 5 kg via API", async () => {
@@ -305,5 +307,26 @@ describe("Parcel Route POST Integration Handler", () => {
     expect(res.status).toBe(500);
     const json = await res.json();
     expect(json.error).toBe("Parcel job could not be created");
+  });
+
+  it("Accepts null pickup_zone and pickup_location and defaults pickup_zone to Campus", async () => {
+    const req = new Request("http://localhost:3000/api/parcel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...validPayload,
+        pickup_zone: null,
+        pickup_location: null,
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(201);
+    expect(state.lastInsertedRecord).not.toBeNull();
+    expect(state.lastInsertedRecord.pickup_zone).toBe("Campus");
+    expect(state.lastInsertedRecord.pickup_location).toBe("");
+    expect(mockRpc).toHaveBeenCalledWith("create_parcel_job", {
+      p_order_id: "parcel-order-uuid-123",
+    });
   });
 });

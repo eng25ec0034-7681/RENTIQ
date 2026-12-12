@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   // Insert using only the validated fields plus customer_id. Never send any money or status fields.
   const insertPayload = {
     customer_id: user.id,
-    pickup_zone: parsed.data.pickup_zone,
+    pickup_zone: parsed.data.pickup_zone || "Campus",
     drop_point: parsed.data.drop_point,
     item_description: parsed.data.item_description,
     weight_kg: parsed.data.weight_kg,
