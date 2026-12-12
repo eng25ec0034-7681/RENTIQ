@@ -10,11 +10,15 @@ import {
   Package,
   Printer,
   Phone,
+  MessageCircle,
+  Star,
+  User,
   Copy,
   Check,
   ChevronLeft,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
 
 const supabase = createClient();
 
@@ -74,7 +78,15 @@ export default function ServiceOrdersPage() {
 
   const [codes, setCodes] = useState<Record<string, string>>({});
   const [partnerContacts, setPartnerContacts] = useState<
-    Record<string, { name: string | null; phone: string | null }>
+    Record<
+      string,
+      {
+        name: string | null;
+        phone: string | null;
+        avgRating: number | null;
+        reviewCount: number;
+      }
+    >
   >({});
   const [codeFetchErrors, setCodeFetchErrors] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -229,7 +241,26 @@ export default function ServiceOrdersPage() {
   }, [loadOrders]);
 
   useEffect(() => {
+    const activeIds = new Set(
+      orders
+        .filter((o) => o.partner_assigned && isActiveOrderStatus(o.job_status))
+        .map((o) => o.order_id)
+    );
+
+    setPartnerContacts((prev) => {
+      const next: typeof prev = {};
+      for (const [id, val] of Object.entries(prev)) {
+        if (activeIds.has(id)) {
+          next[id] = val;
+        }
+      }
+      return Object.keys(next).length === Object.keys(prev).length ? prev : next;
+    });
+
     orders.forEach(async (order) => {
+      if (!order.partner_assigned || !isActiveOrderStatus(order.job_status)) {
+        return;
+      }
       try {
         const { data, error } = await supabase.rpc("get_order_partner_contact", {
           p_kind: order.kind,
@@ -242,6 +273,14 @@ export default function ServiceOrdersPage() {
             [order.order_id]: {
               name: row.partner_name ?? null,
               phone: row.partner_phone ?? null,
+              avgRating:
+                typeof row.partner_avg_rating === "number"
+                  ? row.partner_avg_rating
+                  : null,
+              reviewCount:
+                typeof row.partner_review_count === "number"
+                  ? row.partner_review_count
+                  : 0,
             },
           }));
         }
@@ -501,25 +540,56 @@ export default function ServiceOrdersPage() {
                     </div>
                   </div>
 
-                  {partnerContacts[order.order_id] && (
-                    <div className="flex items-center justify-between pl-7 pt-1 text-base text-slate-300">
-                      <div>
-                        Partner:{" "}
-                        <span className="font-medium text-white">
-                          {partnerContacts[order.order_id].name}
-                        </span>
+                  {order.partner_assigned &&
+                    isActiveOrderStatus(order.job_status) &&
+                    partnerContacts[order.order_id] && (
+                      <div className="mt-2 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-full bg-brand-teal/15 border border-brand-teal/30 flex items-center justify-center shrink-0">
+                            <User className="w-5 h-5 text-brand-teal" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-semibold text-white text-base truncate">
+                                {partnerContacts[order.order_id].name ?? "Partner"}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+                                <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
+                                {partnerContacts[order.order_id].avgRating !== null
+                                  ? `${partnerContacts[order.order_id].avgRating!.toFixed(1)} (${partnerContacts[order.order_id].reviewCount})`
+                                  : "New partner"}
+                              </span>
+                            </div>
+                            {partnerContacts[order.order_id].phone && (
+                              <p className="text-sm text-slate-400 mt-0.5">
+                                {partnerContacts[order.order_id].phone}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {partnerContacts[order.order_id].phone && (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <a
+                              href={`tel:${partnerContacts[order.order_id].phone}`}
+                              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-brand-teal/15 border border-brand-teal/30 text-brand-teal text-base font-semibold hover:bg-brand-teal/25 transition"
+                            >
+                              <Phone className="w-4 h-4" />
+                              <span>Call</span>
+                            </a>
+                            <a
+                              href={formatWhatsAppUrl(partnerContacts[order.order_id].phone!)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-base font-semibold hover:bg-emerald-500/25 transition"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                              <span>WhatsApp</span>
+                            </a>
+                          </div>
+                        )}
                       </div>
-                      {partnerContacts[order.order_id].phone && (
-                        <a
-                          href={`tel:${partnerContacts[order.order_id].phone}`}
-                          className="min-h-[44px] inline-flex items-center gap-1.5 text-brand-teal hover:underline font-medium"
-                        >
-                          <Phone className="w-4 h-4" />
-                          <span>{partnerContacts[order.order_id].phone}</span>
-                        </a>
-                      )}
-                    </div>
-                  )}
+                    )}
                 </div>
 
                 {/* Handover Code */}

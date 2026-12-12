@@ -12,8 +12,10 @@ import {
   ExternalLink,
   ArrowLeft,
   Phone,
+  MessageCircle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
 
 const supabase = createClient();
 
@@ -365,8 +367,8 @@ export default function PartnerActiveJobsPage() {
                     <div className="text-base text-slate-300">Payment: {job.payment_status}</div>
                   </div>
 
-                  {(job.customer_name || job.customer_phone) && (
-                    <div className="flex items-center justify-between pl-7 pt-1">
+                  {isActiveOrderStatus(job.job_status) && (job.customer_name || job.customer_phone) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pl-7 pt-1">
                       <div className="text-base text-slate-300">
                         Customer:{" "}
                         <span className="font-medium text-white">
@@ -374,13 +376,24 @@ export default function PartnerActiveJobsPage() {
                         </span>
                       </div>
                       {job.customer_phone && (
-                        <a
-                          href={`tel:${job.customer_phone}`}
-                          className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-brand-teal text-base font-semibold"
-                        >
-                          <Phone className="w-4 h-4" />
-                          Call
-                        </a>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={`tel:${job.customer_phone}`}
+                            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-brand-teal/15 border border-brand-teal/30 text-brand-teal text-base font-semibold hover:bg-brand-teal/25 transition"
+                          >
+                            <Phone className="w-4 h-4" />
+                            <span>Call</span>
+                          </a>
+                          <a
+                            href={formatWhatsAppUrl(job.customer_phone)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-base font-semibold hover:bg-emerald-500/25 transition"
+                          >
+                            <MessageCircle className="w-4 h-4" />
+                            <span>WhatsApp</span>
+                          </a>
+                        </div>
                       )}
                     </div>
                   )}
