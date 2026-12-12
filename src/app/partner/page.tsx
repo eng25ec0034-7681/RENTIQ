@@ -42,14 +42,14 @@ export default function PartnerPage() {
 
   const [alertsEnabled, setAlertsEnabled] = useState(false);
   const alertsEnabledRef = useRef(false);
-  const audioContextRef = useRef<AudioContext | null>(null);
+  const ctxRef = useRef<AudioContext | null>(null);
   const seenOfferIdsRef = useRef<Set<string>>(new Set());
   const isInitialLoadRef = useRef(true);
-  const alarmsRef = useRef<Map<string, { intervalId: NodeJS.Timeout; timeoutId: NodeJS.Timeout }>>(
-    new Map()
-  );
   const activeOscillatorsRef = useRef<Set<OscillatorNode>>(new Set());
   const offersInFlightRef = useRef(false);
+  const profileRef = useRef<PartnerProfile | null>(null);
+  const togglingRef = useRef(false);
+  const workingOfferIdRef = useRef<string | null>(null);
 
   const [workingOfferId, setWorkingOfferId] = useState<string | null>(null);
   const [workingAction, setWorkingAction] = useState<"accept" | "reject" | null>(null);
@@ -57,60 +57,72 @@ export default function PartnerPage() {
   const [dismissedAlertFor, setDismissedAlertFor] = useState<string[]>([]);
   const [showAlertOverlay, setShowAlertOverlay] = useState(false);
 
-  const playBeep = useCallback(() => {
+  const updateOffers = useCallback((nextItems: OfferItem[]) => {
+    setOffers((prev) => {
+      if (
+        prev.length === nextItems.length &&
+        prev.every(
+          (item, idx) =>
+            item.id === nextItems[idx].id &&
+            item.createdAt === nextItems[idx].createdAt &&
+            item.pickupZone === nextItems[idx].pickupZone
+        )
+      ) {
+        return prev;
+      }
+      return nextItems;
+    });
+  }, []);
+
+  const playAlert = useCallback(() => {
     try {
-      const ctx = audioContextRef.current;
+      const ctx = ctxRef.current;
       if (!ctx || ctx.state === "closed") return;
       if (typeof ctx.resume === "function" && ctx.state === "suspended") {
-        ctx.resume();
+        ctx.resume().catch(() => {});
       }
       if (typeof ctx.createOscillator === "function" && typeof ctx.createGain === "function") {
-        const notes = [
-          { freq: 784, start: ctx.currentTime, duration: 0.12 },
-          { freq: 988, start: ctx.currentTime + 0.13, duration: 0.12 },
-          { freq: 1319, start: ctx.currentTime + 0.26, duration: 0.25 },
-          { freq: 1568, start: ctx.currentTime + 0.42, duration: 0.2 },
-        ];
+        const now = ctx.currentTime;
+        const duration = 0.35;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
 
-        notes.forEach(({ freq, start, duration }) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "triangle";
-          if (osc.frequency && typeof osc.frequency.setValueAtTime === "function") {
-            osc.frequency.setValueAtTime(freq, start);
-          } else if (osc.frequency) {
-            osc.frequency.value = freq;
-          }
+        osc.type = "sine";
+        if (osc.frequency && typeof osc.frequency.setValueAtTime === "function") {
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1320, now + duration / 2);
+        } else if (osc.frequency) {
+          osc.frequency.value = 880;
+        }
 
-          const end = start + duration;
-          if (gain.gain && typeof gain.gain.setValueAtTime === "function") {
-            gain.gain.setValueAtTime(0.5, start);
-            if (typeof gain.gain.exponentialRampToValueAtTime === "function") {
-              gain.gain.exponentialRampToValueAtTime(0.0001, end);
-            }
+        if (gain.gain && typeof gain.gain.setValueAtTime === "function") {
+          gain.gain.setValueAtTime(0.001, now);
+          if (typeof gain.gain.exponentialRampToValueAtTime === "function") {
+            gain.gain.exponentialRampToValueAtTime(0.3, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
           }
+        }
 
-          osc.connect(gain);
-          if (ctx.destination) {
-            gain.connect(ctx.destination);
-          }
-          if (typeof osc.start === "function") {
-            osc.start(start);
-          }
-          if (typeof osc.stop === "function") {
-            osc.stop(end);
-          }
+        osc.connect(gain);
+        if (ctx.destination) {
+          gain.connect(ctx.destination);
+        }
+        if (typeof osc.start === "function") {
+          osc.start(now);
+        }
+        if (typeof osc.stop === "function") {
+          osc.stop(now + duration);
+        }
 
-          activeOscillatorsRef.current.add(osc);
-          osc.onended = () => {
-            activeOscillatorsRef.current.delete(osc);
-          };
-        });
+        activeOscillatorsRef.current.add(osc);
+        osc.onended = () => {
+          activeOscillatorsRef.current.delete(osc);
+        };
       }
 
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
         try {
-          navigator.vibrate([300, 150, 300, 150, 600]);
+          navigator.vibrate([200, 100, 200]);
         } catch {
           // ignore error if vibrate not permitted or unsupported
         }
@@ -120,38 +132,8 @@ export default function PartnerPage() {
     }
   }, []);
 
-  const stopAlert = useCallback((id: string) => {
-    const alarm = alarmsRef.current.get(id);
-    if (alarm) {
-      clearInterval(alarm.intervalId);
-      clearTimeout(alarm.timeoutId);
-      alarmsRef.current.delete(id);
-    }
-  }, []);
-
-  const startAlert = useCallback(
-    (id: string) => {
-      stopAlert(id);
-      playBeep();
-      const intervalId = setInterval(() => {
-        playBeep();
-      }, 1800);
-      const timeoutId = setTimeout(() => {
-        stopAlert(id);
-      }, 60000);
-      alarmsRef.current.set(id, { intervalId, timeoutId });
-    },
-    [playBeep, stopAlert]
-  );
-
   useEffect(() => {
     return () => {
-      alarmsRef.current.forEach((alarm) => {
-        clearInterval(alarm.intervalId);
-        clearTimeout(alarm.timeoutId);
-      });
-      alarmsRef.current.clear();
-
       activeOscillatorsRef.current.forEach((osc) => {
         try {
           if (typeof osc.stop === "function") osc.stop();
@@ -160,35 +142,44 @@ export default function PartnerPage() {
       });
       activeOscillatorsRef.current.clear();
 
-      if (audioContextRef.current && audioContextRef.current.state !== "closed") {
+      if (ctxRef.current && ctxRef.current.state !== "closed") {
         try {
-          if (typeof audioContextRef.current.close === "function") {
-            audioContextRef.current.close();
+          if (typeof ctxRef.current.close === "function") {
+            ctxRef.current.close();
           }
         } catch {}
       }
     };
   }, []);
 
-  const handleEnableAlerts = () => {
+  const handleEnableAlerts = useCallback(async () => {
     try {
       const AudioContextClass =
         typeof window !== "undefined"
           ? window.AudioContext || (window as any).webkitAudioContext
           : null;
       if (AudioContextClass) {
-        const ctx = new AudioContextClass();
-        if (typeof ctx.resume === "function" && ctx.state === "suspended") {
-          ctx.resume();
+        if (!ctxRef.current || ctxRef.current.state === "closed") {
+          ctxRef.current = new AudioContextClass();
         }
-        audioContextRef.current = ctx;
+        const ctx = ctxRef.current;
+        if (typeof ctx.resume === "function") {
+          await ctx.resume();
+        }
+        if (typeof ctx.createBuffer === "function" && typeof ctx.createBufferSource === "function") {
+          const buffer = ctx.createBuffer(1, 1, 22050);
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(ctx.destination);
+          source.start(0);
+        }
       }
     } catch {
       // ignore
     }
-    setAlertsEnabled(true);
     alertsEnabledRef.current = true;
-  };
+    setAlertsEnabled(true);
+  }, []);
 
   // Load partner profile
   const loadProfile = useCallback(async () => {
@@ -250,27 +241,25 @@ export default function PartnerPage() {
           pickupZone: row.pickup_zone ?? row.pickupZone ?? "Campus",
         }));
 
+        const hasNewOffer = items.some((item) => !seenOfferIdsRef.current.has(item.id));
+        seenOfferIdsRef.current = new Set(items.map((item) => item.id));
+
         if (isInitialLoadRef.current) {
-          items.forEach((item) => seenOfferIdsRef.current.add(item.id));
           isInitialLoadRef.current = false;
-        } else {
-          items.forEach((item) => {
-            if (!seenOfferIdsRef.current.has(item.id)) {
-              seenOfferIdsRef.current.add(item.id);
-              if (alertsEnabledRef.current) {
-                startAlert(item.id);
-                setShowAlertOverlay(true);
-              }
-            }
-          });
+        } else if (hasNewOffer) {
+          if (alertsEnabledRef.current) {
+            playAlert();
+          }
+          setShowAlertOverlay(true);
         }
 
-        setOffers(items);
+        updateOffers(items);
       } else {
+        seenOfferIdsRef.current = new Set();
         if (isInitialLoadRef.current) {
           isInitialLoadRef.current = false;
         }
-        setOffers([]);
+        updateOffers([]);
       }
     } catch {
       setRefreshError("Failed to refresh offers.");
@@ -278,7 +267,11 @@ export default function PartnerPage() {
       offersInFlightRef.current = false;
       if (!silent) setOffersLoading(false);
     }
-  }, [startAlert]);
+  }, [playAlert, updateOffers]);
+
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
 
   // Initial load
   useEffect(() => {
@@ -307,35 +300,13 @@ export default function PartnerPage() {
     };
   }, [profile, loadOffers]);
 
-  useEffect(() => {
-    const unlock = () => {
-      const AudioContextClass =
-        typeof window !== "undefined"
-          ? window.AudioContext || (window as any).webkitAudioContext
-          : null;
-      if (AudioContextClass && !audioContextRef.current) {
-        audioContextRef.current = new AudioContextClass();
-      }
-      if (audioContextRef.current?.state === "suspended") {
-        audioContextRef.current.resume();
-      }
-      alertsEnabledRef.current = true;
-      setAlertsEnabled(true);
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-    };
-    window.addEventListener("pointerdown", unlock, { once: true });
-    window.addEventListener("keydown", unlock, { once: true });
-    return () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-    };
-  }, []);
-
   // Duty toggle change handler
-  const handleToggleDuty = async (nextOnline: boolean) => {
-    if (!profile || toggling) return;
+  const handleToggleDuty = useCallback(async () => {
+    const currentProfile = profileRef.current;
+    if (!currentProfile || togglingRef.current) return;
 
+    const nextOnline = !currentProfile.is_online;
+    togglingRef.current = true;
     setToggling(true);
     setToggleError(null);
 
@@ -343,7 +314,7 @@ export default function PartnerPage() {
       const { data, error } = await supabase
         .from("partner_profiles")
         .update({ is_online: nextOnline })
-        .eq("user_id", profile.user_id)
+        .eq("user_id", currentProfile.user_id)
         .select()
         .single();
 
@@ -355,13 +326,14 @@ export default function PartnerPage() {
     } catch (err: any) {
       setToggleError(err?.message || "Failed to update duty status.");
     } finally {
+      togglingRef.current = false;
       setToggling(false);
     }
-  };
+  }, []);
 
-  const handleAccept = async (offer: OfferItem) => {
-    if (workingOfferId) return;
-    stopAlert(offer.id);
+  const handleAccept = useCallback(async (offer: OfferItem) => {
+    if (workingOfferIdRef.current) return;
+    workingOfferIdRef.current = offer.id;
     setWorkingOfferId(offer.id);
     setWorkingAction("accept");
     setOfferErrors((prev) => {
@@ -391,14 +363,15 @@ export default function PartnerPage() {
       }));
       await loadOffers();
     } finally {
+      workingOfferIdRef.current = null;
       setWorkingOfferId(null);
       setWorkingAction(null);
     }
-  };
+  }, [loadOffers]);
 
-  const handleReject = async (offer: OfferItem) => {
-    if (workingOfferId) return;
-    stopAlert(offer.id);
+  const handleReject = useCallback(async (offer: OfferItem) => {
+    if (workingOfferIdRef.current) return;
+    workingOfferIdRef.current = offer.id;
     setWorkingOfferId(offer.id);
     setWorkingAction("reject");
     setOfferErrors((prev) => {
@@ -428,10 +401,19 @@ export default function PartnerPage() {
       }));
       await loadOffers();
     } finally {
+      workingOfferIdRef.current = null;
       setWorkingOfferId(null);
       setWorkingAction(null);
     }
-  };
+  }, [loadOffers]);
+
+  const handleRefreshOffers = useCallback(() => {
+    loadOffers();
+  }, [loadOffers]);
+
+  const handleDismissOverlay = useCallback(() => {
+    setShowAlertOverlay(false);
+  }, []);
 
   const formatTime = (isoString: string) => {
     try {
@@ -513,7 +495,7 @@ export default function PartnerPage() {
             role="switch"
             aria-checked={profile.is_online}
             aria-label="On duty"
-            onClick={() => handleToggleDuty(!profile.is_online)}
+            onClick={handleToggleDuty}
             disabled={toggling}
             className={`rq-switch ${profile.is_online ? "rq-switch-on" : ""}`}
           >
@@ -561,7 +543,7 @@ export default function PartnerPage() {
           </div>
           <button
             type="button"
-            onClick={() => loadOffers()}
+            onClick={handleRefreshOffers}
             disabled={offersLoading}
             className="min-h-[44px] px-3 py-2 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-200 text-sm font-medium rounded-xl flex items-center gap-2 transition disabled:opacity-50"
             aria-label="Refresh offers"
@@ -681,50 +663,58 @@ export default function PartnerPage() {
         )}
       </section>
 
-      {showAlertOverlay && offers.length > 0 && !dismissedAlertFor.includes(offers[0].id) && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 rq-slide-up"
-          onClick={() => setShowAlertOverlay(false)}
-        >
+      <div
+        className={
+          showAlertOverlay && offers.length > 0 && !dismissedAlertFor.includes(offers[0].id)
+            ? "pointer-events-auto"
+            : "pointer-events-none"
+        }
+      >
+        {showAlertOverlay && offers.length > 0 && !dismissedAlertFor.includes(offers[0].id) && (
           <div
-            className="w-full max-w-md bg-slate-900 border border-brand-teal/40 rounded-3xl p-5 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 pointer-events-auto bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 rq-slide-up"
+            onClick={handleDismissOverlay}
           >
-            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-teal mb-1">
-              New order  ringing
-            </p>
-            <h2 className="text-xl font-bold text-white">
-              {offers[0].type} pickup at {offers[0].pickupZone}
-            </h2>
-            <p className="text-sm text-slate-400 mt-1">
-              Accept within a minute or it goes to another partner.
-            </p>
-            <div className="flex gap-3 mt-5">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAlertOverlay(false);
-                  handleAccept(offers[0]);
-                }}
-                className="flex-1 min-h-[52px] rounded-xl bg-brand-teal text-slate-950 text-base font-bold rq-press rq-cta"
-              >
-                Accept
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAlertOverlay(false);
-                  setDismissedAlertFor((prev) => [...prev, offers[0].id]);
-                  handleReject(offers[0]);
-                }}
-                className="min-h-[52px] px-5 rounded-xl border border-slate-700 text-slate-200 text-base font-semibold rq-press"
-              >
-                Skip
-              </button>
+            <div
+              className="w-full max-w-md bg-slate-900 border border-brand-teal/40 rounded-3xl p-5 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wider text-brand-teal mb-1">
+                New order  ringing
+              </p>
+              <h2 className="text-xl font-bold text-white">
+                {offers[0].type} pickup at {offers[0].pickupZone}
+              </h2>
+              <p className="text-sm text-slate-400 mt-1">
+                Accept within a minute or it goes to another partner.
+              </p>
+              <div className="flex gap-3 mt-5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAlertOverlay(false);
+                    handleAccept(offers[0]);
+                  }}
+                  className="flex-1 min-h-[52px] rounded-xl bg-brand-teal text-slate-950 text-base font-bold rq-press rq-cta"
+                >
+                  Accept
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAlertOverlay(false);
+                    setDismissedAlertFor((prev) => [...prev, offers[0].id]);
+                    handleReject(offers[0]);
+                  }}
+                  className="min-h-[52px] px-5 rounded-xl border border-slate-700 text-slate-200 text-base font-semibold rq-press"
+                >
+                  Skip
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
