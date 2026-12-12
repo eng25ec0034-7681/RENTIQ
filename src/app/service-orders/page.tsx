@@ -16,9 +16,11 @@ import {
   Copy,
   Check,
   ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
+import { RatePartnerSection } from "@/components/RatePartnerSection";
 
 const supabase = createClient();
 
@@ -71,6 +73,8 @@ function getPlainWordsStatus(
 
 export default function ServiceOrdersPage() {
   const [orders, setOrders] = useState<ServiceOrder[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [reviewsByOrderId, setReviewsByOrderId] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -183,6 +187,11 @@ export default function ServiceOrdersPage() {
     }
     setPageError(null);
     try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      setCurrentUserId(user?.id ?? null);
+
       const { data, error } = await supabase.rpc("get_my_orders");
       if (error) {
         setPageError(error.message || "Failed to load orders.");
@@ -191,6 +200,30 @@ export default function ServiceOrdersPage() {
       if (data && Array.isArray(data)) {
         const fetchedOrders = data as ServiceOrder[];
         setOrders(fetchedOrders);
+
+        if (fetchedOrders.length > 0) {
+          try {
+            const { data: reviewRows } = await supabase
+              .from("partner_reviews")
+              .select("order_id, rating")
+              .in(
+                "order_id",
+                fetchedOrders.map((o) => o.order_id)
+              );
+
+            if (Array.isArray(reviewRows)) {
+              const map: Record<string, number> = {};
+              for (const row of reviewRows) {
+                if (row?.order_id && typeof row.rating === "number") {
+                  map[row.order_id] = row.rating;
+                }
+              }
+              setReviewsByOrderId(map);
+            }
+          } catch {
+            // Empty or unavailable partner_reviews should not block orders list
+          }
+        }
 
         if (isFirstLoadRef.current) {
           isFirstLoadRef.current = false;
@@ -663,6 +696,29 @@ export default function ServiceOrdersPage() {
                       : "Cancel order"}
                   </button>
                 )}
+
+                <RatePartnerSection
+                  orderId={order.order_id}
+                  orderKind={order.kind}
+                  customerId={currentUserId}
+                  partnerAssigned={order.partner_assigned}
+                  jobStatus={order.job_status}
+                  existingRating={reviewsByOrderId[order.order_id] ?? null}
+                  onRated={(ratedOrderId, rating) =>
+                    setReviewsByOrderId((prev) => ({
+                      ...prev,
+                      [ratedOrderId]: rating,
+                    }))
+                  }
+                />
+
+                <Link
+                  href={`/service-orders/${order.order_id}?kind=${order.kind}`}
+                  className="min-h-[44px] w-full px-4 py-2 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-sm font-semibold rounded-xl flex items-center justify-between transition"
+                >
+                  <span>Order details</span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
 
                 {/* Card Error Display */}
                 {cardError && (
