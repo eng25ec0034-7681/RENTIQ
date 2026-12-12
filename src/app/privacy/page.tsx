@@ -39,7 +39,7 @@ export default function PrivacyPage() {
               Name, DSU email, and mobile number.
             </li>
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              PAN and bank details for partners (sent to our payment provider, not stored by us).
+              PAN and bank details for partners (collected for payouts and stored securely).
             </li>
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
               Order, listing and chat details needed to run the service.
@@ -66,7 +66,7 @@ export default function PrivacyPage() {
           </h2>
           <ul className="space-y-2 pl-4">
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              The other user only where needed for an order (for example the handover code and pickup point), and payment providers for payments and payouts.
+              The other user only where needed for an order (for example the handover code and pickup point).
             </li>
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
               We do not sell personal data.
@@ -117,10 +117,7 @@ export default function PrivacyPage() {
           </h2>
           <ul className="space-y-2 pl-4">
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              Entered by the partner, sent directly to the payment provider.
-            </li>
-            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              We keep only the provider's account reference and status.
+              Entered by the partner, collected for payouts and stored securely.
             </li>
           </ul>
         </section>
@@ -195,7 +192,7 @@ export default function PrivacyPage() {
           </h2>
           <ul className="space-y-2 pl-4">
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              Contact us at [support email]. We will reply within [number] days.
+              Contact us at support@rentit.in. We will reply within three working days.
             </li>
           </ul>
         </section>

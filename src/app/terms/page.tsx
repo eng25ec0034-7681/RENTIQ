@@ -162,16 +162,13 @@ export default function TermsPage() {
           </h2>
           <ul className="space-y-2 pl-4">
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              All prices are in Indian rupees, and you see the total before you pay.
+              All prices are in Indian rupees, and you see the total before you order.
             </li>
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              The platform fee is shown on every order.
+              The platform fee is disclosed before ordering on every order.
             </li>
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              You pay online through a secure payment provider. RENTIT does not store your card or bank details.
-            </li>
-            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              Your order is confirmed only after payment succeeds.
+              You pay the partner directly by cash or UPI at handover. RENTIT does not process or hold payments.
             </li>
           </ul>
         </section>
@@ -291,7 +288,7 @@ export default function TermsPage() {
           </h2>
           <ul className="space-y-2 pl-4">
             <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
-              Contact us at [support email]. We will reply within [number] days.
+              Contact us at support@rentit.in. We will reply within three working days.
             </li>
           </ul>
         </section>
