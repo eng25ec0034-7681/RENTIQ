@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, Loader2, Phone } from "lucide-react";
 import { RentalRequestModal } from "@/components/RentalRequestModal";
+import { createClient } from "@/lib/supabase/client";
 
 interface ListingDetailActionsProps {
   listing: {
@@ -18,12 +19,63 @@ interface ListingDetailActionsProps {
   isOwner: boolean;
 }
 
+type BookedRange = { start_date: string; end_date: string };
+
 export function ListingDetailActions({ listing, isOwner }: ListingDetailActionsProps) {
   const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [phone, setPhone] = useState<string | null | undefined>(undefined);
   const [loadingContact, setLoadingContact] = useState(false);
   const [contactMessage, setContactMessage] = useState<string | null>(null);
+
+  const [booked, setBooked] = useState<BookedRange[]>([]);
+  const [startDate, setStartDate] = useState<string | null>(null);
+  const [endDate, setEndDate] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOwner) return;
+    supabase
+      .rpc("get_listing_booked_dates", { p_listing_id: listing.id })
+      .then(({ data }) => setBooked((data ?? []) as BookedRange[]));
+  }, [listing.id, isOwner, supabase]);
+
+  const days = useMemo(() => {
+    const out: { iso: string; day: number; taken: boolean }[] = [];
+    const today = new Date();
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      const taken = booked.some((b) => iso >= b.start_date && iso <= b.end_date);
+      out.push({ iso, day: d.getDate(), taken });
+    }
+    return out;
+  }, [booked]);
+
+  const tapDay = (iso: string, taken: boolean) => {
+    if (taken) return;
+    if (!startDate || (startDate && endDate)) {
+      setStartDate(iso);
+      setEndDate(null);
+      return;
+    }
+    if (iso < startDate) {
+      setStartDate(iso);
+      setEndDate(null);
+      return;
+    }
+    const conflict = booked.some(
+      (b) => iso >= b.start_date && startDate <= b.end_date
+    );
+    if (conflict) {
+      setStartDate(iso);
+      setEndDate(null);
+      return;
+    }
+    setEndDate(iso);
+  };
 
   if (isOwner) {
     return (
@@ -72,8 +124,53 @@ export function ListingDetailActions({ listing, isOwner }: ListingDetailActionsP
     }
   };
 
+  const datesChosen = Boolean(startDate && endDate);
+
   return (
     <div className="space-y-3">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-3">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-xs font-semibold text-slate-300">Pick your dates</p>
+          <p className="text-[11px] text-slate-500">
+            {startDate && endDate
+              ? `${startDate} to ${endDate}`
+              : startDate
+                ? "Now pick the return date"
+                : "Next 30 days"}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1">
+          {days.map((d) => {
+            const chosen = d.iso === startDate || d.iso === endDate;
+            const between =
+              startDate && endDate && d.iso > startDate && d.iso < endDate;
+            return (
+              <button
+                key={d.iso}
+                type="button"
+                disabled={d.taken}
+                onClick={() => tapDay(d.iso, d.taken)}
+                className={`h-9 rounded-lg text-xs font-semibold transition ${d.taken
+                    ? "cursor-not-allowed bg-slate-800/60 text-slate-600 line-through"
+                    : chosen
+                      ? "bg-brand-teal text-slate-950"
+                      : between
+                        ? "bg-brand-teal/20 text-brand-teal"
+                        : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                  }`}
+              >
+                {d.day}
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="mt-2 text-[11px] text-slate-500">
+          Struck-through dates are already booked.
+        </p>
+      </div>
+
       {contactMessage && (
         <p className="text-xs text-amber-400 text-center font-medium bg-amber-500/10 border border-amber-500/20 py-2 px-3 rounded-xl">
           {contactMessage}
@@ -91,6 +188,7 @@ export function ListingDetailActions({ listing, isOwner }: ListingDetailActionsP
           </a>
         ) : (
           <button
+            type="button"
             onClick={handleContactOwner}
             disabled={loadingContact}
             className="py-3 px-4 rounded-xl border border-slate-700 bg-slate-900 text-slate-200 hover:text-white hover:bg-slate-800 font-semibold text-sm flex items-center justify-center gap-2 transition min-h-[44px] disabled:opacity-50"
@@ -105,11 +203,13 @@ export function ListingDetailActions({ listing, isOwner }: ListingDetailActionsP
         )}
 
         <button
+          type="button"
           onClick={() => setIsModalOpen(true)}
-          className="rq-cta py-3 px-4 rounded-xl bg-brand-teal text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand-teal/20 hover:bg-brand-teal-light transition min-h-[44px]"
+          disabled={!datesChosen}
+          className="rq-cta py-3 px-4 rounded-xl bg-brand-teal text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand-teal/20 hover:bg-brand-teal-light transition min-h-[44px] disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Calendar className="w-4 h-4" />
-          Rent This
+          {datesChosen ? "Rent This" : "Pick dates"}
         </button>
       </div>
 
