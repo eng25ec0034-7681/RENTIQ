@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { countPdfPages } from "@/lib/print/pdfPages";
+
 import {
   calculatePrintTotals,
   BindingType,
@@ -105,7 +107,7 @@ export default function PrintPage() {
     };
   }, []);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setError(null);
     const selected = e.target.files?.[0];
     if (!selected) {
@@ -119,7 +121,22 @@ export default function PrintPage() {
       return;
     }
     setFile(selected);
+
+    const count = await countPdfPages(selected);
+    if (count === null) {
+      setPages(1);
+      setError("Could not read the page count — enter it manually.");
+      return;
+    }
+    if (count > 500) {
+      setError("This file has more than 500 pages. Please split it.");
+      setFile(null);
+      e.target.value = "";
+      return;
+    }
+    setPages(count);
   };
+
 
   const handleReset = () => {
     setSubmittedOrder(null);
@@ -259,8 +276,8 @@ export default function PrintPage() {
           result.error ||
           (result.details
             ? Object.entries(result.details)
-                .map(([k, msgs]) => `${k}: ${(msgs as string[]).join(", ")}`)
-                .join("; ")
+              .map(([k, msgs]) => `${k}: ${(msgs as string[]).join(", ")}`)
+              .join("; ")
             : "Failed to create print order.");
         setError(errorMessage);
         setSubmitting(false);
@@ -467,11 +484,10 @@ export default function PrintPage() {
                 type="button"
                 onClick={() => setColour(false)}
                 aria-pressed={!colour}
-                className={`rq-opt min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${
-                  !colour
-                    ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
-                    : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
-                }`}
+                className={`rq-opt min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${!colour
+                  ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
+                  : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                  }`}
               >
                 <span>Black &amp; white</span>
                 <span className="rq-opt-price">₹2/side</span>
@@ -480,11 +496,10 @@ export default function PrintPage() {
                 type="button"
                 onClick={() => setColour(true)}
                 aria-pressed={colour}
-                className={`rq-opt min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${
-                  colour
-                    ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
-                    : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
-                }`}
+                className={`rq-opt min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${colour
+                  ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
+                  : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                  }`}
               >
                 <span>Colour</span>
                 <span className="rq-opt-price">₹10/side</span>
@@ -502,11 +517,10 @@ export default function PrintPage() {
                 type="button"
                 onClick={() => setDoubleSided(false)}
                 aria-pressed={!doubleSided}
-                className={`rq-opt min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${
-                  !doubleSided
-                    ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
-                    : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
-                }`}
+                className={`rq-opt min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${!doubleSided
+                  ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
+                  : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                  }`}
               >
                 <span>Single side</span>
               </button>
@@ -514,11 +528,10 @@ export default function PrintPage() {
                 type="button"
                 onClick={() => setDoubleSided(true)}
                 aria-pressed={doubleSided}
-                className={`rq-opt min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${
-                  doubleSided
-                    ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
-                    : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
-                }`}
+                className={`rq-opt min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${doubleSided
+                  ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
+                  : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                  }`}
               >
                 <span>Front &amp; back</span>
                 <span className="rq-opt-price">₹3/sheet</span>
@@ -545,11 +558,10 @@ export default function PrintPage() {
                     type="button"
                     onClick={() => setBindingType(b.value)}
                     aria-pressed={isSelected}
-                    className={`rq-opt min-h-[44px] px-3 py-2 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${
-                      isSelected
-                        ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
-                        : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
-                    }`}
+                    className={`rq-opt min-h-[44px] px-3 py-2 rounded-xl border text-sm font-medium transition flex flex-col items-center justify-center text-center ${isSelected
+                      ? "border-[#00E5B0] bg-[#00E5B0]/10 text-white font-semibold"
+                      : "border-slate-800 bg-slate-900/50 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                      }`}
                   >
                     <span>{b.label}</span>
                     {b.sub && <span className="rq-opt-price">{b.sub}</span>}
