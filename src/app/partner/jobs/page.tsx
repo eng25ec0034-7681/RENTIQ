@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
+import { ShareFileButton } from "@/components/ShareFileButton";
 
 const supabase = createClient();
 
@@ -404,12 +405,12 @@ export default function PartnerActiveJobsPage() {
 
                 {/* Print Job Open File */}
                 {job.kind === "PRINT" && job.file_path && (
-                  <div className="pt-2">
+                  <div className="pt-2 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => handleOpenFile(job.job_id, job.file_path!)}
                       disabled={isOpening}
-                      className="min-h-[44px] w-full px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-base font-semibold rounded-xl flex items-center justify-center gap-2 transition disabled:opacity-50"
+                      className="min-h-[44px] flex-1 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-base font-semibold rounded-xl flex items-center justify-center gap-2 transition disabled:opacity-50"
                     >
                       {isOpening ? (
                         <>
@@ -423,6 +424,10 @@ export default function PartnerActiveJobsPage() {
                         </>
                       )}
                     </button>
+                    <ShareFileButton
+                      filePath={job.file_path}
+                      jobId={job.job_id}
+                    />
                   </div>
                 )}
 

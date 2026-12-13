@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { signupSchema } from "@/lib/validations";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -57,6 +58,25 @@ export async function POST(request: NextRequest) {
 
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+
+      if (data.user) {
+        const profilePayload = {
+          id: data.user.id,
+          name: name || email.split("@")[0],
+        };
+        const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        const dbClient = serviceRoleKey
+          ? createServiceClient(supabaseUrl, serviceRoleKey)
+          : supabase;
+
+        const { error: profileError } = await dbClient
+          .from("profiles")
+          .upsert(profilePayload, { onConflict: "id", ignoreDuplicates: true });
+
+        if (profileError) {
+          console.error("Failed to ensure profile row on signup:", profileError.message);
+        }
       }
 
       return NextResponse.json({ user: data.user, session: data.session });

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
-import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer } from "lucide-react";
+import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer, Star } from "lucide-react";
 import Sticker from "@/components/Sticker";
 import { createClient } from "@/lib/supabase/client";
 function urlBase64ToUint8Array(base64: string) {
@@ -71,12 +71,26 @@ interface OfferItem {
   pickupZone?: string;
 }
 
+interface PartnerRating {
+  avg_rating: number;
+  review_count: number;
+}
+
+interface ReviewItem {
+  rating: number;
+  comment: string | null;
+  created_at: string;
+}
+
 export default function PartnerPage() {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<PartnerProfile | null>(null);
   const [noProfile, setNoProfile] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
+
+  const [rating, setRating] = useState<PartnerRating | null>(null);
+  const [recentReviews, setRecentReviews] = useState<ReviewItem[]>([]);
 
   const [offers, setOffers] = useState<OfferItem[]>([]);
   const [offersLoading, setOffersLoading] = useState(false);
@@ -318,6 +332,31 @@ export default function PartnerPage() {
     }
   }, []);
 
+  // Load partner rating and recent reviews
+  const loadRating = useCallback(async (userId: string) => {
+    try {
+      const [{ data: ratingData }, { data: reviewsData }] = await Promise.all([
+        supabase
+          .from("partner_ratings")
+          .select("avg_rating, review_count")
+          .eq("partner_id", userId)
+          .maybeSingle(),
+        supabase
+          .from("partner_reviews")
+          .select("rating, comment, created_at")
+          .eq("partner_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(3),
+      ]);
+
+      setRating(ratingData as PartnerRating | null);
+      setRecentReviews((reviewsData as ReviewItem[]) ?? []);
+    } catch {
+      setRating(null);
+      setRecentReviews([]);
+    }
+  }, []);
+
   // Load offers (Print and Parcel where status is OFFERED)
   const loadOffers = useCallback(async (silent = false) => {
     if (offersInFlightRef.current) return;
@@ -382,6 +421,13 @@ export default function PartnerPage() {
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+
+  // Load rating when profile is available
+  useEffect(() => {
+    if (profile?.user_id) {
+      loadRating(profile.user_id);
+    }
+  }, [profile?.user_id, loadRating]);
 
   // Poll offers every 3 seconds while the tab is visible
   useEffect(() => {
@@ -585,6 +631,45 @@ export default function PartnerPage() {
           Manage your duty status and view open delivery offers.
         </p>
       </header>
+
+      {/* Rating card */}
+      <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6">
+        {rating && rating.review_count > 0 ? (
+          <div>
+            <div className="flex items-center gap-3 mb-3">
+              <div className="flex items-center gap-1">
+                <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+                <span className="text-lg font-bold text-white">{rating.avg_rating.toFixed(1)}</span>
+              </div>
+              <span className="text-sm text-slate-400">({rating.review_count} review{rating.review_count !== 1 ? "s" : ""})</span>
+            </div>
+            {recentReviews.length > 0 && (
+              <div className="space-y-2">
+                {recentReviews.map((review, idx) => (
+                  <div key={idx} className="border-t border-slate-800 pt-2">
+                    <div className="flex items-center gap-1 mb-1">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-3.5 h-3.5 ${i < review.rating ? "text-yellow-400 fill-yellow-400" : "text-slate-600"}`}
+                        />
+                      ))}
+                    </div>
+                    {review.comment && (
+                      <p className="text-xs text-slate-300 italic">"{review.comment}"</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Star className="w-5 h-5 text-slate-600" />
+            <span className="text-sm text-slate-400">New partner</span>
+          </div>
+        )}
+      </section>
 
       {/* Duty toggle card */}
       <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6">

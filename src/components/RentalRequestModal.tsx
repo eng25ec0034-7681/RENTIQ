@@ -22,14 +22,16 @@ interface RentalRequestModalProps {
     pickup_available: boolean;
     pickup_zone?: string;
   };
+  initialStartDate?: string;
+  initialEndDate?: string;
 }
 
-export function RentalRequestModal({ isOpen, onClose, listing }: RentalRequestModalProps) {
+export function RentalRequestModal({ isOpen, onClose, listing, initialStartDate, initialEndDate }: RentalRequestModalProps) {
   const router = useRouter();
   const today = getTodayDateString();
 
-  const [startDate, setStartDate] = useState(today);
-  const [endDate, setEndDate] = useState(today);
+  const [startDate, setStartDate] = useState(initialStartDate ?? today);
+  const [endDate, setEndDate] = useState(initialEndDate ?? today);
   const [fulfillment, setFulfillment] = useState<"PICKUP" | "DELIVERY">(
     listing.pickup_available ? "PICKUP" : "DELIVERY"
   );

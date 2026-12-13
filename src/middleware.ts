@@ -35,9 +35,32 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const pathname = request.nextUrl.pathname;
+  const publicPaths = [
+    "/login",
+    "/signup",
+    "/reset-password",
+    "/terms",
+    "/privacy",
+    "/access-denied",
+  ];
+  const isPublicPath =
+    publicPaths.some(
+      (path) => pathname === path || pathname.startsWith(`${path}/`)
+    ) ||
+    pathname === "/api" ||
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/_next/");
+
+  if (!user && !isPublicPath) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/signup";
+    return NextResponse.redirect(redirectUrl);
+  }
+
   if (
     user &&
-    request.nextUrl.pathname !== "/access-denied" &&
+    pathname !== "/access-denied" &&
     !user.email?.toLowerCase().endsWith("@dsu.edu.in")
   ) {
     const redirectUrl = request.nextUrl.clone();

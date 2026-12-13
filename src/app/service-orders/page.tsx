@@ -11,16 +11,17 @@ import {
   Printer,
   Phone,
   MessageCircle,
-  Star,
   User,
   Copy,
   Check,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
 import { RatePartnerSection } from "@/components/RatePartnerSection";
+import { ShareFileButton } from "@/components/ShareFileButton";
 
 const supabase = createClient();
 
@@ -75,6 +76,8 @@ export default function ServiceOrdersPage() {
   const [orders, setOrders] = useState<ServiceOrder[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [reviewsByOrderId, setReviewsByOrderId] = useState<Record<string, number>>({});
+  const [filePathsByOrderId, setFilePathsByOrderId] = useState<Record<string, string>>({});
+  const [openingFileId, setOpeningFileId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -85,6 +88,7 @@ export default function ServiceOrdersPage() {
     Record<
       string,
       {
+        partnerId: string | null;
         name: string | null;
         phone: string | null;
         avgRating: number | null;
@@ -181,6 +185,37 @@ export default function ServiceOrdersPage() {
     }
   };
 
+  const handleOpenFile = async (orderId: string, filePath: string) => {
+    setCardErrors((prev) => ({ ...prev, [orderId]: null }));
+    const newTab = window.open("", "_blank");
+    setOpeningFileId(orderId);
+    try {
+      const res = await fetch("/api/share/file", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filePath, orderId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.url) {
+        newTab?.close();
+        setCardErrors((prev) => ({
+          ...prev,
+          [orderId]: data?.error || "Failed to open file.",
+        }));
+        return;
+      }
+      if (newTab) newTab.location.href = data.url;
+    } catch (err: unknown) {
+      newTab?.close();
+      setCardErrors((prev) => ({
+        ...prev,
+        [orderId]: err instanceof Error ? err.message : "Failed to open file.",
+      }));
+    } finally {
+      setOpeningFileId(null);
+    }
+  };
+
   const loadOrders = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
@@ -222,6 +257,29 @@ export default function ServiceOrdersPage() {
             }
           } catch {
             // Empty or unavailable partner_reviews should not block orders list
+          }
+
+          const printOrderIds = fetchedOrders
+            .filter((o) => o.kind === "PRINT")
+            .map((o) => o.order_id);
+          if (printOrderIds.length > 0) {
+            try {
+              const { data: printRows } = await supabase
+                .from("print_orders")
+                .select("id, file_path")
+                .in("id", printOrderIds);
+              if (Array.isArray(printRows)) {
+                const fileMap: Record<string, string> = {};
+                for (const row of printRows) {
+                  if (row?.id && typeof row.file_path === "string" && row.file_path) {
+                    fileMap[row.id] = row.file_path;
+                  }
+                }
+                setFilePathsByOrderId(fileMap);
+              }
+            } catch {
+              // Ignore print_orders file_path lookup errors
+            }
           }
         }
 
@@ -274,16 +332,14 @@ export default function ServiceOrdersPage() {
   }, [loadOrders]);
 
   useEffect(() => {
-    const activeIds = new Set(
-      orders
-        .filter((o) => o.partner_assigned && isActiveOrderStatus(o.job_status))
-        .map((o) => o.order_id)
+    const assignedIds = new Set(
+      orders.filter((o) => o.partner_assigned).map((o) => o.order_id)
     );
 
     setPartnerContacts((prev) => {
       const next: typeof prev = {};
       for (const [id, val] of Object.entries(prev)) {
-        if (activeIds.has(id)) {
+        if (assignedIds.has(id)) {
           next[id] = val;
         }
       }
@@ -291,32 +347,77 @@ export default function ServiceOrdersPage() {
     });
 
     orders.forEach(async (order) => {
-      if (!order.partner_assigned || !isActiveOrderStatus(order.job_status)) {
+      if (!order.partner_assigned) {
         return;
       }
+
+      const isActive = isActiveOrderStatus(order.job_status);
+
       try {
-        const { data, error } = await supabase.rpc("get_order_partner_contact", {
-          p_kind: order.kind,
-          p_order_id: order.order_id,
-        });
-        if (!error && data && data[0]) {
-          const row = data[0];
-          setPartnerContacts((prev) => ({
-            ...prev,
-            [order.order_id]: {
-              name: row.partner_name ?? null,
-              phone: row.partner_phone ?? null,
-              avgRating:
-                typeof row.partner_avg_rating === "number"
-                  ? row.partner_avg_rating
-                  : null,
-              reviewCount:
-                typeof row.partner_review_count === "number"
-                  ? row.partner_review_count
-                  : 0,
-            },
-          }));
+        const profilePromise = fetch(
+          `/api/service-orders/${order.order_id}/partner?kind=${order.kind}`
+        )
+          .then((res) => (res.ok ? res.json() : null))
+          .catch(() => null);
+
+        const contactPromise = isActive
+          ? supabase.rpc("get_order_partner_contact", {
+              p_kind: order.kind,
+              p_order_id: order.order_id,
+            })
+          : Promise.resolve({ data: null, error: null });
+
+        const jobTable = order.kind === "PRINT" ? "print_jobs" : "parcel_jobs";
+        const jobPromise = supabase
+          .from(jobTable)
+          .select("partner_id")
+          .eq("order_id", order.order_id)
+          .maybeSingle();
+
+        const [profileJson, contactRes, jobRes] = await Promise.all([
+          profilePromise,
+          contactPromise,
+          jobPromise,
+        ]);
+
+        const apiPartner = profileJson?.partner ?? null;
+        const contactRow =
+          !contactRes.error && contactRes.data && contactRes.data[0]
+            ? contactRes.data[0]
+            : null;
+        const partnerId =
+          apiPartner?.partnerId ??
+          (typeof (contactRow as { partner_id?: unknown } | null)?.partner_id === "string"
+            ? (contactRow as { partner_id: string }).partner_id
+            : null) ??
+          (typeof jobRes.data?.partner_id === "string"
+            ? jobRes.data.partner_id
+            : null);
+
+        if (!apiPartner && !contactRow && !partnerId) {
+          return;
         }
+
+        setPartnerContacts((prev) => ({
+          ...prev,
+          [order.order_id]: {
+            partnerId,
+            name: contactRow?.partner_name ?? apiPartner?.name ?? null,
+            phone: isActive ? (contactRow?.partner_phone ?? null) : null,
+            avgRating:
+              typeof contactRow?.partner_avg_rating === "number"
+                ? contactRow.partner_avg_rating
+                : typeof apiPartner?.avgRating === "number"
+                  ? apiPartner.avgRating
+                  : null,
+            reviewCount:
+              typeof contactRow?.partner_review_count === "number"
+                ? contactRow.partner_review_count
+                : typeof apiPartner?.reviewCount === "number"
+                  ? apiPartner.reviewCount
+                  : 0,
+          },
+        }));
       } catch (err) {
         console.warn("Failed to load partner contact for order:", order.order_id, err);
       }
@@ -574,55 +675,96 @@ export default function ServiceOrdersPage() {
                   </div>
 
                   {order.partner_assigned &&
-                    isActiveOrderStatus(order.job_status) &&
                     partnerContacts[order.order_id] && (
-                      <div className="mt-2 bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-full bg-brand-teal/15 border border-brand-teal/30 flex items-center justify-center shrink-0">
-                            <User className="w-5 h-5 text-brand-teal" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-semibold text-white text-base truncate">
-                                {partnerContacts[order.order_id].name ?? "Partner"}
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
-                                <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
-                                {partnerContacts[order.order_id].avgRating !== null
-                                  ? `${partnerContacts[order.order_id].avgRating!.toFixed(1)} (${partnerContacts[order.order_id].reviewCount})`
-                                  : "New partner"}
-                              </span>
+                      <div className="mt-2 rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-full bg-brand-teal/10 border border-brand-teal/25 flex items-center justify-center shrink-0">
+                              <User className="w-5 h-5 text-brand-teal" />
                             </div>
-                            {partnerContacts[order.order_id].phone && (
-                              <p className="text-sm text-slate-400 mt-0.5">
-                                {partnerContacts[order.order_id].phone}
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-slate-800 truncate">
+                                {partnerContacts[order.order_id].name ?? "Partner"}
                               </p>
-                            )}
+                              <p className="text-[11px] text-slate-500">
+                                {partnerContacts[order.order_id].partnerId
+                                  ? `Partner ID: ${partnerContacts[order.order_id].partnerId!.slice(0, 8)}`
+                                  : "Assigned partner"}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-sm font-bold text-amber-500">
+                              {(partnerContacts[order.order_id].reviewCount ?? 0) > 0 &&
+                              partnerContacts[order.order_id].avgRating !== null
+                                ? `★ ${Number(partnerContacts[order.order_id].avgRating).toFixed(1)}`
+                                : "New partner"}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {(partnerContacts[order.order_id].reviewCount ?? 0) > 0
+                                ? `${partnerContacts[order.order_id].reviewCount} reviews`
+                                : "No reviews yet"}
+                            </p>
                           </div>
                         </div>
 
-                        {partnerContacts[order.order_id].phone && (
-                          <div className="flex items-center gap-2 shrink-0">
-                            <a
-                              href={`tel:${partnerContacts[order.order_id].phone}`}
-                              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-brand-teal/15 border border-brand-teal/30 text-brand-teal text-base font-semibold hover:bg-brand-teal/25 transition"
-                            >
-                              <Phone className="w-4 h-4" />
-                              <span>Call</span>
-                            </a>
-                            <a
-                              href={formatWhatsAppUrl(partnerContacts[order.order_id].phone!)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-base font-semibold hover:bg-emerald-500/25 transition"
-                            >
-                              <MessageCircle className="w-4 h-4" />
-                              <span>WhatsApp</span>
-                            </a>
+                        {isActiveOrderStatus(order.job_status) &&
+                          partnerContacts[order.order_id].phone && (
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 flex-wrap">
+                            <p className="text-sm text-slate-600">
+                              {partnerContacts[order.order_id].phone}
+                            </p>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <a
+                                href={`tel:${partnerContacts[order.order_id].phone}`}
+                                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-brand-teal/15 border border-brand-teal/30 text-brand-teal text-base font-semibold hover:bg-brand-teal/25 transition"
+                              >
+                                <Phone className="w-4 h-4" />
+                                <span>Call</span>
+                              </a>
+                              <a
+                                href={formatWhatsAppUrl(partnerContacts[order.order_id].phone!)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 text-base font-semibold hover:bg-emerald-500/25 transition"
+                              >
+                                <MessageCircle className="w-4 h-4" />
+                                <span>WhatsApp</span>
+                              </a>
+                            </div>
                           </div>
                         )}
                       </div>
                     )}
+
+                  {order.kind === "PRINT" && filePathsByOrderId[order.order_id] && (
+                    <div className="mt-2 rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleOpenFile(order.order_id, filePathsByOrderId[order.order_id])
+                        }
+                        disabled={openingFileId === order.order_id}
+                        className="min-h-[44px] flex-1 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold inline-flex items-center justify-center gap-2 transition disabled:opacity-50"
+                      >
+                        {openingFileId === order.order_id ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin text-brand-teal" />
+                            <span>Opening file...</span>
+                          </>
+                        ) : (
+                          <>
+                            <ExternalLink className="w-4 h-4 text-brand-teal" />
+                            <span>Uploaded document</span>
+                          </>
+                        )}
+                      </button>
+                      <ShareFileButton
+                        filePath={filePathsByOrderId[order.order_id]}
+                        orderId={order.order_id}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Handover Code */}
@@ -692,8 +834,8 @@ export default function ServiceOrdersPage() {
                     {isCancelling
                       ? "Cancelling..."
                       : isConfirming
-                      ? "Tap again to confirm"
-                      : "Cancel order"}
+                        ? "Tap again to confirm"
+                        : "Cancel order"}
                   </button>
                 )}
 

@@ -38,7 +38,14 @@ export function ListingDetailActions({ listing, isOwner }: ListingDetailActionsP
     if (isOwner) return;
     supabase
       .rpc("get_listing_booked_dates", { p_listing_id: listing.id })
-      .then(({ data }) => setBooked((data ?? []) as BookedRange[]));
+      .then(({ data, error }) => {
+        if (error) {
+          console.error("Error fetching booked dates:", error);
+          setBooked([]);
+        } else {
+          setBooked((data ?? []) as BookedRange[]);
+        }
+      });
   }, [listing.id, isOwner, supabase]);
 
   const days = useMemo(() => {
@@ -217,6 +224,8 @@ export function ListingDetailActions({ listing, isOwner }: ListingDetailActionsP
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         listing={listing}
+        initialStartDate={startDate ?? undefined}
+        initialEndDate={endDate ?? undefined}
       />
     </div>
   );
