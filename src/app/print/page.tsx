@@ -35,6 +35,7 @@ export default function PrintPage() {
   // Form State
   const [file, setFile] = useState<File | null>(null);
   const [previewThumbnail, setPreviewThumbnail] = useState<string | null>(null);
+  const [previewPageCount, setPreviewPageCount] = useState<number | null>(null);
   const [pages, setPages] = useState<number | "">(1);
   const [copies, setCopies] = useState<number | "">(1);
   const [colour, setColour] = useState<boolean>(false);
@@ -116,23 +117,23 @@ export default function PrintPage() {
     if (!selected) {
       setFile(null);
       setPreviewThumbnail(null);
+      setPreviewPageCount(null);
       return;
     }
     if (selected.size > MAX_FILE_SIZE) {
       setError("File exceeds 10 MB limit.");
       setFile(null);
       setPreviewThumbnail(null);
+      setPreviewPageCount(null);
       e.target.value = "";
       return;
     }
     setFile(selected);
 
-    // Generate preview thumbnail
-    const thumbnail = await renderPdfFirstPageThumbnail(selected);
-    setPreviewThumbnail(thumbnail);
-
     const count = await countPdfPages(selected);
     if (count === null) {
+      setPreviewThumbnail(null);
+      setPreviewPageCount(null);
       setPages(1);
       setError("Could not read the page count — enter it manually.");
       return;
@@ -141,10 +142,26 @@ export default function PrintPage() {
       setError("This file has more than 500 pages. Please split it.");
       setFile(null);
       setPreviewThumbnail(null);
+      setPreviewPageCount(null);
       e.target.value = "";
       return;
     }
     setPages(count);
+
+    // Generate preview thumbnail; if rendering fails, show nothing
+    try {
+      const thumbnail = await renderPdfFirstPageThumbnail(selected);
+      if (thumbnail) {
+        setPreviewThumbnail(thumbnail);
+        setPreviewPageCount(count);
+      } else {
+        setPreviewThumbnail(null);
+        setPreviewPageCount(null);
+      }
+    } catch {
+      setPreviewThumbnail(null);
+      setPreviewPageCount(null);
+    }
   };
 
 
@@ -152,6 +169,7 @@ export default function PrintPage() {
     setSubmittedOrder(null);
     setFile(null);
     setPreviewThumbnail(null);
+    setPreviewPageCount(null);
     setPages(1);
     setCopies(1);
     setColour(false);
@@ -419,18 +437,6 @@ export default function PrintPage() {
                 Selected: {file.name} ({(file.size / (1024 * 1024)).toFixed(2)} MB)
               </p>
             )}
-            {previewThumbnail && (
-              <div className="mt-3">
-                <p className="text-xs text-slate-400 mb-2">Document preview (first page)</p>
-                <div className="flex justify-center">
-                  <img
-                    src={previewThumbnail}
-                    alt="Document preview"
-                    className="max-w-[200px] rounded-lg border border-slate-700"
-                  />
-                </div>
-              </div>
-            )}
             <p className="text-xs text-slate-400 mt-1">
               Your file is deleted 48 hours after the order is completed.
             </p>
@@ -635,6 +641,22 @@ export default function PrintPage() {
               <option value="UPI">UPI</option>
             </select>
           </div>
+
+          {/* PDF Page 1 Thumbnail Preview */}
+          {previewThumbnail && previewPageCount !== null && (
+            <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
+              <p className="text-xs font-medium text-slate-600 text-center">
+                Page 1 of {previewPageCount} — check this is the right file
+              </p>
+              <div className="flex justify-center">
+                <img
+                  src={previewThumbnail}
+                  alt={`Page 1 of ${previewPageCount} preview`}
+                  className="max-w-[180px] rounded-lg border border-slate-200 shadow-sm"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Live Price Summary */}
           <div className="rq-summary bg-slate-950/60 border border-slate-800/80 rounded-xl p-4">

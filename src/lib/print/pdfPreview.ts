@@ -25,13 +25,18 @@ export async function renderPdfFirstPageThumbnail(
     const pageCount = doc.getPageCount();
     if (pageCount === 0) return null;
 
-    // Create a canvas for a simple preview
+    const firstPage = doc.getPage(0);
+    const { width: pageW, height: pageH } = firstPage.getSize();
+    const rawRatio = pageW > 0 && pageH > 0 ? pageH / pageW : 1.414;
+    const ratio = Math.min(1.8, Math.max(0.6, rawRatio));
+
+    // Create a canvas preview reflecting Page 1 dimensions
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
     canvas.width = maxWidth;
-    canvas.height = maxWidth * 1.4; // A4-ish aspect ratio
+    canvas.height = Math.round(maxWidth * ratio);
 
     // White background
     ctx.fillStyle = "#ffffff";

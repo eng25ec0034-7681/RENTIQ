@@ -6,6 +6,10 @@ import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer, Star, X } fro
 import Sticker from "@/components/Sticker";
 import { PartnerJobsListSkeleton } from "@/components/Skeleton";
 import { createClient } from "@/lib/supabase/client";
+import {
+  fetchPartnerSchedule,
+  isWithinScheduleWindow,
+} from "@/lib/supabase/partnerSchedule";
 function urlBase64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
   const b64 = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -108,6 +112,7 @@ export default function PartnerPage() {
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [schedule, setSchedule] = useState<Record<string, { start: string; end: string }>>({});
   const [savingSchedule, setSavingSchedule] = useState(false);
+  const [outsideScheduledHours, setOutsideScheduledHours] = useState(false);
 
   const [rating, setRating] = useState<PartnerRating | null>(null);
   const [recentReviews, setRecentReviews] = useState<ReviewItem[]>([]);
@@ -345,6 +350,19 @@ export default function PartnerPage() {
 
       setProfile(data as PartnerProfile);
       setNoProfile(false);
+
+      // Check partner_schedule availability for today
+      try {
+        const { data: scheduleRows, error: schedErr } = await fetchPartnerSchedule(
+          supabase,
+          user.id
+        );
+        if (!schedErr) {
+          setOutsideScheduledHours(!isWithinScheduleWindow(scheduleRows));
+        }
+      } catch {
+        // Ignore if partner_schedule is unavailable
+      }
 
       // Populate schedule state if schedule fields exist
       const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -744,6 +762,12 @@ export default function PartnerPage() {
 
       {/* Duty toggle card */}
       <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6">
+        {outsideScheduledHours && (
+          <p className="text-xs font-medium text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-1.5 mb-3">
+            Outside your scheduled hours
+          </p>
+        )}
+
         <div className="flex items-center justify-between mb-3">
           <div>
             <span className="text-base font-semibold text-white block">On duty</span>
@@ -767,13 +791,13 @@ export default function PartnerPage() {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowScheduleModal(true)}
-          className="w-full min-h-[44px] px-4 py-2 bg-slate-950 border border-slate-700 text-slate-300 text-sm font-medium rounded-xl hover:border-slate-600 hover:text-white transition"
+        <Link
+          href="/partner/schedule"
+          className="w-full min-h-[44px] px-4 py-2 bg-slate-950 border border-slate-700 text-slate-300 text-sm font-medium rounded-xl hover:border-slate-600 hover:text-white transition flex items-center justify-center gap-2"
         >
-          Set weekly schedule
-        </button>
+          <Clock className="w-4 h-4" />
+          <span>Weekly schedule</span>
+        </Link>
 
         {toggling && (
           <div className="flex items-center gap-2 mt-3 text-sm text-slate-400">
