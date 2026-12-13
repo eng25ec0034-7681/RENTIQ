@@ -202,22 +202,24 @@ export default function PartnerActiveJobsPage() {
     const newTab = window.open("", "_blank");
     setOpeningFileId(jobId);
     try {
-      const { data, error } = await supabase.storage
-        .from("print-files")
-        .createSignedUrl(filePath, 300);
+      const res = await fetch("/api/partner/file-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filePath, jobId }),
+      });
 
-      if (error || !data?.signedUrl) {
+      const data = await res.json();
+
+      if (!res.ok || !data.url) {
         newTab?.close();
         setCardErrors((prev) => ({
           ...prev,
-          [jobId]: error?.message || "Failed to generate download link.",
+          [jobId]: data.error || "Failed to generate download link.",
         }));
         return;
       }
 
-      if (newTab) {
-        newTab.location.href = data.signedUrl;
-      }
+      if (newTab) newTab.location.href = data.url;
     } catch (err: any) {
       newTab?.close();
       setCardErrors((prev) => ({
@@ -228,6 +230,7 @@ export default function PartnerActiveJobsPage() {
       setOpeningFileId(null);
     }
   };
+
 
   const handleCodeChange = (jobId: string, val: string) => {
     const digitsOnly = val.replace(/\D/g, "").slice(0, 4);
