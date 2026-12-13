@@ -5,6 +5,48 @@ import Link from "next/link";
 import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer } from "lucide-react";
 import Sticker from "@/components/Sticker";
 import { createClient } from "@/lib/supabase/client";
+function urlBase64ToUint8Array(base64: string) {
+  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
+  const b64 = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(b64);
+  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+}
+
+async function subscribeToPush(
+  supabase: ReturnType<typeof createClient>,
+  userId: string
+) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+
+  const reg = await navigator.serviceWorker.register("/sw.js");
+  await navigator.serviceWorker.ready;
+
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") return;
+
+  const existing = await reg.pushManager.getSubscription();
+  const sub =
+    existing ??
+    (await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(
+        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!
+      ),
+    }));
+
+  const json = sub.toJSON();
+  if (!json.endpoint || !json.keys) return;
+
+  await supabase.from("push_subscriptions").upsert(
+    {
+      user_id: userId,
+      endpoint: json.endpoint,
+      p256dh: json.keys.p256dh,
+      auth: json.keys.auth,
+    },
+    { onConflict: "endpoint" }
+  );
+}
 
 const supabase = createClient();
 
@@ -91,21 +133,21 @@ export default function PartnerPage() {
       try {
         if (typeof osc.stop === "function") osc.stop();
         if (typeof osc.disconnect === "function") osc.disconnect();
-      } catch {}
+      } catch { }
     });
     activeOscillatorsRef.current.clear();
 
     activeGainsRef.current.forEach((gainNode) => {
       try {
         if (typeof gainNode.disconnect === "function") gainNode.disconnect();
-      } catch {}
+      } catch { }
     });
     activeGainsRef.current.clear();
 
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       try {
         navigator.vibrate(0);
-      } catch {}
+      } catch { }
     }
   }, []);
 
@@ -115,7 +157,7 @@ export default function PartnerPage() {
       const ctx = ctxRef.current;
       if (ctx && ctx.state !== "closed") {
         if (typeof ctx.resume === "function" && ctx.state === "suspended") {
-          ctx.resume().catch(() => {});
+          ctx.resume().catch(() => { });
         }
         if (typeof ctx.createOscillator === "function" && typeof ctx.createGain === "function") {
           const now = ctx.currentTime;
@@ -206,7 +248,7 @@ export default function PartnerPage() {
           if (typeof ctxRef.current.close === "function") {
             ctxRef.current.close();
           }
-        } catch {}
+        } catch { }
       }
     };
   }, [stopAlarm]);
@@ -237,7 +279,11 @@ export default function PartnerPage() {
       // ignore
     }
     alertsEnabledRef.current = true;
-    setAlertsEnabled(true);
+    setAlertsEnabled(true); const { data: authData } = await supabase.auth.getUser();
+    if (authData?.user?.id) {
+      await subscribeToPush(supabase, authData.user.id);
+    }
+
   }, []);
 
   // Load partner profile
