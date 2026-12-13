@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { countPdfPages } from "@/lib/print/pdfPages";
+import { renderPdfFirstPageThumbnail } from "@/lib/print/pdfPreview";
 
 import {
   calculatePrintTotals,
@@ -32,6 +33,7 @@ export default function PrintPage() {
 
   // Form State
   const [file, setFile] = useState<File | null>(null);
+  const [previewThumbnail, setPreviewThumbnail] = useState<string | null>(null);
   const [pages, setPages] = useState<number | "">(1);
   const [copies, setCopies] = useState<number | "">(1);
   const [colour, setColour] = useState<boolean>(false);
@@ -112,15 +114,21 @@ export default function PrintPage() {
     const selected = e.target.files?.[0];
     if (!selected) {
       setFile(null);
+      setPreviewThumbnail(null);
       return;
     }
     if (selected.size > MAX_FILE_SIZE) {
       setError("File exceeds 10 MB limit.");
       setFile(null);
+      setPreviewThumbnail(null);
       e.target.value = "";
       return;
     }
     setFile(selected);
+
+    // Generate preview thumbnail
+    const thumbnail = await renderPdfFirstPageThumbnail(selected);
+    setPreviewThumbnail(thumbnail);
 
     const count = await countPdfPages(selected);
     if (count === null) {
@@ -131,6 +139,7 @@ export default function PrintPage() {
     if (count > 500) {
       setError("This file has more than 500 pages. Please split it.");
       setFile(null);
+      setPreviewThumbnail(null);
       e.target.value = "";
       return;
     }
@@ -141,6 +150,7 @@ export default function PrintPage() {
   const handleReset = () => {
     setSubmittedOrder(null);
     setFile(null);
+    setPreviewThumbnail(null);
     setPages(1);
     setCopies(1);
     setColour(false);
@@ -407,6 +417,18 @@ export default function PrintPage() {
               <p className="text-xs text-emerald-400 mt-1">
                 Selected: {file.name} ({(file.size / (1024 * 1024)).toFixed(2)} MB)
               </p>
+            )}
+            {previewThumbnail && (
+              <div className="mt-3">
+                <p className="text-xs text-slate-400 mb-2">Document preview (first page)</p>
+                <div className="flex justify-center">
+                  <img
+                    src={previewThumbnail}
+                    alt="Document preview"
+                    className="max-w-[200px] rounded-lg border border-slate-700"
+                  />
+                </div>
+              </div>
             )}
             <p className="text-xs text-slate-400 mt-1">
               Your file is deleted 48 hours after the order is completed.

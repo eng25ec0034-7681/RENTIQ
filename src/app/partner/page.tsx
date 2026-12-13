@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
-import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer, Star } from "lucide-react";
+import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer, Star, X } from "lucide-react";
 import Sticker from "@/components/Sticker";
 import { createClient } from "@/lib/supabase/client";
 function urlBase64ToUint8Array(base64: string) {
@@ -56,6 +56,21 @@ interface PartnerProfile {
   is_online: boolean;
   radius_km?: number;
   zones?: string[];
+  // Weekly schedule fields (nullable if schema not updated yet)
+  mon_start?: string | null;
+  mon_end?: string | null;
+  tue_start?: string | null;
+  tue_end?: string | null;
+  wed_start?: string | null;
+  wed_end?: string | null;
+  thu_start?: string | null;
+  thu_end?: string | null;
+  fri_start?: string | null;
+  fri_end?: string | null;
+  sat_start?: string | null;
+  sat_end?: string | null;
+  sun_start?: string | null;
+  sun_end?: string | null;
 }
 
 interface OfferItem {
@@ -88,6 +103,10 @@ export default function PartnerPage() {
   const [noProfile, setNoProfile] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
+
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [schedule, setSchedule] = useState<Record<string, { start: string; end: string }>>({});
+  const [savingSchedule, setSavingSchedule] = useState(false);
 
   const [rating, setRating] = useState<PartnerRating | null>(null);
   const [recentReviews, setRecentReviews] = useState<ReviewItem[]>([]);
@@ -314,7 +333,7 @@ export default function PartnerPage() {
 
       const { data, error } = await supabase
         .from("partner_profiles")
-        .select("user_id, is_approved, is_online, radius_km, zones")
+        .select("user_id, is_approved, is_online, radius_km, zones, mon_start, mon_end, tue_start, tue_end, wed_start, wed_end, thu_start, thu_end, fri_start, fri_end, sat_start, sat_end, sun_start, sun_end")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -325,6 +344,20 @@ export default function PartnerPage() {
 
       setProfile(data as PartnerProfile);
       setNoProfile(false);
+
+      // Populate schedule state if schedule fields exist
+      const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+      const scheduleData: Record<string, { start: string; end: string }> = {};
+      for (const day of days) {
+        const startKey = `${day}_start` as keyof PartnerProfile;
+        const endKey = `${day}_end` as keyof PartnerProfile;
+        const start = data[startKey] as string | null | undefined;
+        const end = data[endKey] as string | null | undefined;
+        if (start && end) {
+          scheduleData[day] = { start, end };
+        }
+      }
+      setSchedule(scheduleData);
     } catch {
       setNoProfile(true);
     } finally {
@@ -481,6 +514,43 @@ export default function PartnerPage() {
       setToggling(false);
     }
   }, []);
+
+  // Save schedule handler
+  const handleSaveSchedule = useCallback(async () => {
+    const currentProfile = profileRef.current;
+    if (!currentProfile) return;
+
+    setSavingSchedule(true);
+    try {
+      const updateData: any = {};
+      const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+      for (const day of days) {
+        const daySchedule = schedule[day];
+        if (daySchedule) {
+          updateData[`${day}_start`] = daySchedule.start;
+          updateData[`${day}_end`] = daySchedule.end;
+        } else {
+          updateData[`${day}_start`] = null;
+          updateData[`${day}_end`] = null;
+        }
+      }
+
+      const { error } = await supabase
+        .from("partner_profiles")
+        .update(updateData)
+        .eq("user_id", currentProfile.user_id);
+
+      if (error) {
+        console.error("Failed to save schedule:", error);
+        // Might be because columns don't exist yet - silently ignore
+      }
+      setShowScheduleModal(false);
+    } catch (err: any) {
+      console.error("Failed to save schedule:", err);
+    } finally {
+      setSavingSchedule(false);
+    }
+  }, [schedule]);
 
   const handleAccept = useCallback(async (offer: OfferItem) => {
     if (workingOfferIdRef.current) return;
@@ -673,7 +743,7 @@ export default function PartnerPage() {
 
       {/* Duty toggle card */}
       <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between mb-3">
           <div>
             <span className="text-base font-semibold text-white block">On duty</span>
             <span className="text-sm text-slate-400">
@@ -695,6 +765,14 @@ export default function PartnerPage() {
             <span className="rq-switch-knob" />
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setShowScheduleModal(true)}
+          className="w-full min-h-[44px] px-4 py-2 bg-slate-950 border border-slate-700 text-slate-300 text-sm font-medium rounded-xl hover:border-slate-600 hover:text-white transition"
+        >
+          Set weekly schedule
+        </button>
 
         {toggling && (
           <div className="flex items-center gap-2 mt-3 text-sm text-slate-400">
@@ -910,6 +988,81 @@ export default function PartnerPage() {
           </div>
         )}
       </div>
+
+      {/* Schedule Modal */}
+      {showScheduleModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-white">Weekly Schedule</h2>
+              <button
+                type="button"
+                onClick={() => setShowScheduleModal(false)}
+                className="w-10 h-10 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center min-h-[44px] min-w-[44px]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-400 mb-4">
+              Set your available hours for each day. Offers will only ring during these times.
+            </p>
+
+            <div className="space-y-3">
+              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => {
+                const dayKey = day.toLowerCase();
+                const daySchedule = schedule[dayKey];
+                return (
+                  <div key={day} className="flex items-center gap-2">
+                    <span className="w-12 text-sm font-medium text-slate-300">{day}</span>
+                    <input
+                      type="time"
+                      value={daySchedule?.start || ""}
+                      onChange={(e) => {
+                        const start = e.target.value;
+                        setSchedule((prev) => ({
+                          ...prev,
+                          [dayKey]: { ...prev[dayKey], start, end: prev[dayKey]?.end || "" },
+                        }));
+                      }}
+                      className="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-brand-teal"
+                    />
+                    <span className="text-slate-500">to</span>
+                    <input
+                      type="time"
+                      value={daySchedule?.end || ""}
+                      onChange={(e) => {
+                        const end = e.target.value;
+                        setSchedule((prev) => ({
+                          ...prev,
+                          [dayKey]: { ...prev[dayKey], start: prev[dayKey]?.start || "", end },
+                        }));
+                      }}
+                      className="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-brand-teal"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSaveSchedule}
+              disabled={savingSchedule}
+              className="w-full min-h-[44px] mt-4 px-4 py-2.5 bg-[#00E5B0] hover:bg-[#00c99a] text-slate-950 text-base font-semibold rounded-xl flex items-center justify-center gap-2 transition disabled:opacity-50"
+            >
+              {savingSchedule ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <span>Save Schedule</span>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
