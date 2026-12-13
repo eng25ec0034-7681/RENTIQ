@@ -14,6 +14,7 @@ import {
   CatalogueEntry,
 } from "@/lib/print/pricing";
 import StationeryPicker, { StationeryItem } from "@/components/StationeryPicker";
+import { AddressPicker } from "@/components/AddressPicker";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -607,17 +608,14 @@ export default function PrintPage() {
             <label htmlFor="delivery-location" className="block text-sm font-medium text-slate-300 mb-1">
               Delivery location
             </label>
-            <input
+            <AddressPicker
               id="delivery-location"
-              type="text"
               value={dropPoint}
-              onChange={(e) => setDropPoint(e.target.value)}
+              onChange={setDropPoint}
               placeholder="e.g. Hostel Block B Room 302"
               minLength={3}
               maxLength={200}
               required
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white text-base text-[16px] focus:outline-none focus:border-[#00E5B0] min-h-[44px]"
-              style={{ fontSize: "16px", minHeight: "44px" }}
             />
           </div>
 

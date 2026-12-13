@@ -113,14 +113,15 @@ input, select, textarea {
     rq-pulse-ring 1.8s ease-out 0.38s 2;
 }
 
-/* Stagger children of a list. Works up to 6 items, then stops delaying. */
-.rq-stagger > * { animation: rq-fade-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.rq-stagger > *:nth-child(1) { animation-delay: 0s; }
-.rq-stagger > *:nth-child(2) { animation-delay: 0.05s; }
-.rq-stagger > *:nth-child(3) { animation-delay: 0.1s; }
-.rq-stagger > *:nth-child(4) { animation-delay: 0.15s; }
-.rq-stagger > *:nth-child(5) { animation-delay: 0.2s; }
-.rq-stagger > *:nth-child(6) { animation-delay: 0.25s; }
+@keyframes rq-stagger-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.rq-stagger {
+  animation: rq-stagger-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
 
 /* --- Idle life ---------------------------------------------------------- */
 
@@ -141,7 +142,7 @@ input, select, textarea {
 /* --- Loading ------------------------------------------------------------ */
 
 .rq-skeleton {
-  background: linear-gradient(90deg, #0f172a 25%, #1e293b 37%, #0f172a 63%);
+  background: linear-gradient(90deg, #E8EEF7 25%, #F5F8FD 37%, #E8EEF7 63%);
   background-size: 200% 100%;
   animation: rq-shimmer 1.4s linear infinite;
 }
@@ -736,3 +737,55 @@ select,
 textarea { background: #FBFCFE !important; }
 
 input:focus, select:focus, textarea:focus { background: #FFFFFF !important; }
+
+/* --- Global press feedback ---------------------------------------------- */
+button:not(:disabled),
+a[role="button"],
+.rq-cta:not(:disabled) {
+  transition: transform 120ms ease;
+}
+
+button:not(:disabled):active,
+a[role="button"]:active,
+.rq-cta:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a[role="button"],
+  .rq-cta {
+    transition: none !important;
+  }
+
+  button:active,
+  a[role="button"]:active,
+  .rq-cta:active {
+    transform: none !important;
+  }
+}
+
+/* --- Cross-document route transitions ----------------------------------- */
+@keyframes rq-route-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes rq-route-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation: rq-route-fade-out 180ms ease both;
+  }
+
+  ::view-transition-new(root) {
+    animation: rq-route-fade-in 180ms ease both;
+  }
+}

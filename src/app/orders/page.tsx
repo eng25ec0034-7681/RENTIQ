@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Rental, RentalStatus } from "@/types";
+import { OrdersListSkeleton } from "@/components/Skeleton";
 
 export default function OrdersPage() {
   const router = useRouter();
@@ -135,10 +136,7 @@ export default function OrdersPage() {
       )}
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-16">
-          <Loader2 className="w-8 h-8 text-brand-teal animate-spin mb-2" />
-          <p className="text-xs text-slate-400">Loading rentals...</p>
-        </div>
+        <OrdersListSkeleton count={3} />
       ) : rentals.length === 0 ? (
         <div className="text-center py-16 px-4 bg-slate-900/60 rounded-3xl border border-slate-800/80">
           <div className="w-14 h-14 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-500">

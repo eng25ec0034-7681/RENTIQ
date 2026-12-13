@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./theme.css";
-import { BottomNav } from "@/components/bottom-nav";
+import { BottomNav } from "@/components/BottomNav";
 import { TopNav } from "@/components/top-nav";
 import Splash from "@/components/splash";
 
@@ -43,7 +43,12 @@ export default function RootLayout({
       <body className="min-h-[100dvh] flex flex-col antialiased">
         <Splash />
         <TopNav />
-        <main className="flex-1 w-full max-w-lg mx-auto min-h-[100dvh] flex flex-col pb-20">
+        <main
+          className="flex-1 w-full max-w-lg mx-auto min-h-[100dvh] flex flex-col"
+          style={{
+            paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))",
+          }}
+        >
           {children}
         </main>
         <BottomNav />

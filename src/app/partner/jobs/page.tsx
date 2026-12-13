@@ -21,6 +21,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
 import { ShareFileButton } from "@/components/ShareFileButton";
+import { PartnerJobsListSkeleton } from "@/components/Skeleton";
 
 const supabase = createClient();
 
@@ -458,10 +459,7 @@ export default function PartnerActiveJobsPage() {
       )}
 
       {loading && jobs.length === 0 ? (
-        <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-8 text-center flex flex-col items-center justify-center">
-          <Loader2 className="w-6 h-6 text-[#00E5B0] animate-spin mb-2" />
-          <p className="text-base text-slate-400">Loading active jobs...</p>
-        </div>
+        <PartnerJobsListSkeleton count={3} />
       ) : jobs.length === 0 ? (
         <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-8 text-center">
           <Package className="w-10 h-10 text-slate-600 mx-auto mb-3" />

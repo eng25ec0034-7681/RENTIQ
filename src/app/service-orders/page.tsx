@@ -23,6 +23,7 @@ import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
 import { RatePartnerSection } from "@/components/RatePartnerSection";
 import { ShareFileButton } from "@/components/ShareFileButton";
+import { OrdersListSkeleton } from "@/components/Skeleton";
 
 const supabase = createClient();
 
@@ -618,10 +619,7 @@ export default function ServiceOrdersPage() {
       )}
 
       {loading && orders.length === 0 ? (
-        <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-8 text-center flex flex-col items-center justify-center">
-          <Loader2 className="w-6 h-6 text-[#00E5B0] animate-spin mb-2" />
-          <p className="text-base text-slate-400">Loading orders...</p>
-        </div>
+        <OrdersListSkeleton count={3} />
       ) : orders.length === 0 ? (
         <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-8 text-center flex flex-col items-center justify-center">
           <Package className="w-10 h-10 text-slate-600 mb-3" />

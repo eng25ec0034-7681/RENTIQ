@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import Sticker from "@/components/Sticker";
 import ListingCard from "@/components/ListingCard";
+import { ListingGridSkeleton } from "@/components/Skeleton";
 import { createClient } from "@/lib/supabase/client";
 import { listingCategories, listingConditions } from "@/lib/validation/listingSchema";
 import type { Listing } from "@/types";
@@ -301,14 +302,7 @@ function SearchInner() {
       )}
 
       {loading && results.length === 0 ? (
-        <div className="grid grid-cols-2 gap-2.5">
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-56 rounded-lg bg-slate-900 border border-slate-800 animate-pulse"
-            />
-          ))}
-        </div>
+        <ListingGridSkeleton count={4} />
       ) : results.length === 0 && !error ? (
         <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-8 text-center">
           <Sticker kind="search" className="w-20 h-20 mx-auto mb-3" />
@@ -326,8 +320,8 @@ function SearchInner() {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2.5">
-          {results.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
+          {results.map((listing, i) => (
+            <ListingCard key={listing.id} listing={listing} index={i} />
           ))}
         </div>
       )}
@@ -355,8 +349,8 @@ export default function SearchPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex-1 flex items-center justify-center min-h-[50vh]">
-          <Loader2 className="w-6 h-6 text-brand-teal animate-spin" />
+        <div className="flex-1 px-4 py-6 max-w-3xl mx-auto w-full">
+          <ListingGridSkeleton count={4} />
         </div>
       }
     >

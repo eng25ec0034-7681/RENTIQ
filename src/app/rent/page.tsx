@@ -69,8 +69,8 @@ export default async function RentPage({
 
       {listings && listings.length > 0 ? (
         <div className="grid grid-cols-2 gap-2.5">
-          {listings.map((l: any) => (
-            <ListingCard key={l.id} listing={l} />
+          {listings.map((l: any, i: number) => (
+            <ListingCard key={l.id} listing={l} index={i} />
           ))}
         </div>
       ) : (

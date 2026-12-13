@@ -20,6 +20,7 @@ import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
 import { RatePartnerSection } from "@/components/RatePartnerSection";
 import { ShareFileButton } from "@/components/ShareFileButton";
+import { OrderTimeline } from "@/components/OrderTimeline";
 
 const supabase = createClient();
 
@@ -78,6 +79,7 @@ export default function ServiceOrderDetailPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [partnerContact, setPartnerContact] = useState<PartnerContact | null>(null);
   const [handoverCode, setHandoverCode] = useState<string | null>(null);
+  const [jobUpdatedAt, setJobUpdatedAt] = useState<string | null>(null);
   const [filePath, setFilePath] = useState<string | null>(null);
   const [openingFile, setOpeningFile] = useState(false);
   const [existingRating, setExistingRating] = useState<number | null>(null);
@@ -189,7 +191,7 @@ export default function ServiceOrderDetailPage() {
               : Promise.resolve({ data: null, error: null }),
             supabase
               .from(jobTable)
-              .select("partner_id")
+              .select("partner_id, updated_at")
               .eq("order_id", matched.order_id)
               .maybeSingle(),
             isActive
@@ -235,11 +237,18 @@ export default function ServiceOrderDetailPage() {
             setPartnerContact(null);
           }
 
+          setJobUpdatedAt(
+            typeof jobRes.data?.updated_at === "string"
+              ? jobRes.data.updated_at
+              : null
+          );
+
           setHandoverCode(
             isActive && typeof codeRes.data === "string" ? codeRes.data : null
           );
         } else {
           setPartnerContact(null);
+          setJobUpdatedAt(null);
           setHandoverCode(null);
         }
       } catch (err: any) {
@@ -359,6 +368,13 @@ export default function ServiceOrderDetailPage() {
               <div className="text-slate-600">Payment: {order.payment_status}</div>
             </div>
           </div>
+
+          <OrderTimeline
+            jobStatus={order.job_status}
+            partnerAssigned={order.partner_assigned}
+            createdAt={order.created_at}
+            updatedAt={jobUpdatedAt}
+          />
 
           {order.kind === "PRINT" && filePath && (
             <div className="rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-2 flex-wrap">

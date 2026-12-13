@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer, Star, X } from "lucide-react";
 import Sticker from "@/components/Sticker";
+import { PartnerJobsListSkeleton } from "@/components/Skeleton";
 import { createClient } from "@/lib/supabase/client";
 function urlBase64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -845,10 +846,7 @@ export default function PartnerPage() {
         )}
 
         {offersLoading && offers.length === 0 ? (
-          <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-8 text-center flex flex-col items-center justify-center">
-            <Loader2 className="w-6 h-6 text-[#00E5B0] animate-spin mb-2" />
-            <p className="text-sm text-slate-400">Checking for new offers...</p>
-          </div>
+          <PartnerJobsListSkeleton count={2} />
         ) : offers.length === 0 ? (
           <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-8 text-center">
             <Sticker kind="empty-box" className="w-24 h-24 mx-auto mb-2" />

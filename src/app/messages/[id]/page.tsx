@@ -224,7 +224,7 @@ export default function ChatRoomPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100dvh-4rem)] max-w-lg mx-auto w-full bg-[#090D16]">
+    <div className="flex-1 flex flex-col h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom,0px))] max-w-lg mx-auto w-full bg-[#090D16]">
       {/* Chat Header */}
       <div className="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between z-10 shrink-0">
         <div className="flex items-center gap-3">

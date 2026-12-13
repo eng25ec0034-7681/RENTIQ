@@ -23,8 +23,8 @@ export default async function MyListingsPage() {
       <h1 className="text-2xl font-bold mb-4 text-white">My Listings</h1>
       {listings?.length ? (
         <div className="grid grid-cols-2 gap-2.5">
-          {listings.map((l: any) => (
-            <ListingCard key={l.id} listing={l} />
+          {listings.map((l: any, i: number) => (
+            <ListingCard key={l.id} listing={l} index={i} />
           ))}
         </div>
       ) : (

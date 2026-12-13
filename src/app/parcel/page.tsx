@@ -10,6 +10,7 @@ import {
   parcelSchema,
   PARCEL_PAYMENT_METHODS,
 } from "@/lib/validation/parcelSchema";
+import { AddressPicker } from "@/components/AddressPicker";
 
 interface SubmittedTotals {
   order_id: string;
@@ -259,17 +260,14 @@ export default function ParcelPage() {
             <label htmlFor="drop-point" className="block text-sm font-medium text-slate-300 mb-1">
               Drop Point
             </label>
-            <input
+            <AddressPicker
               id="drop-point"
-              type="text"
               value={dropPoint}
-              onChange={(e) => setDropPoint(e.target.value)}
+              onChange={setDropPoint}
               placeholder="e.g. Room 304, Hostel Block A"
               minLength={3}
               maxLength={200}
               required
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white placeholder-slate-500 text-base text-[16px] focus:outline-none focus:border-[#00E5B0]"
-              style={{ fontSize: "16px" }}
             />
           </div>
 

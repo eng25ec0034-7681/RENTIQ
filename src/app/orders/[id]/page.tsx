@@ -23,6 +23,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { Rental, RentalStatusEvent, RentalEvidence } from "@/types";
+import { OrderTimeline } from "@/components/OrderTimeline";
 
 export default function OrderDetailPage() {
   const params = useParams();
@@ -283,6 +284,28 @@ export default function OrderDetailPage() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Order Progress Timeline */}
+      <div className="mb-4">
+        {(() => {
+          const events = ((rental as any).status_events ?? []) as RentalStatusEvent[];
+          const findTime = (statuses: string[]) =>
+            events.find((e) => statuses.includes(e.to_status))?.created_at ?? null;
+          return (
+            <OrderTimeline
+              jobStatus={rental.status}
+              createdAt={rental.created_at}
+              updatedAt={rental.updated_at}
+              timestamps={{
+                placed: findTime(["REQUESTED"]) ?? rental.created_at,
+                assigned: findTime(["ACCEPTED", "CONFIRMED"]),
+                pickedUp: findTime(["ITEM_PICKED_UP"]),
+                delivered: findTime(["RENTAL_ACTIVE", "RETURNED", "COMPLETED"]),
+              }}
+            />
+          );
+        })()}
       </div>
 
       {/* Allowed Actions Section */}

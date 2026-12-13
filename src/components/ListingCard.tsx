@@ -1,11 +1,18 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Listing } from "@/types";
 import FavoriteButton from "@/components/FavoriteButton";
 
-export default function ListingCard({ listing }: { listing: Listing }) {
+export default function ListingCard({
+  listing,
+  index = 0,
+}: {
+  listing: Listing;
+  index?: number;
+}) {
   const router = useRouter();
 
   const handleClick = () => router.push(`/listing/${listing.id}`);
@@ -29,7 +36,8 @@ export default function ListingCard({ listing }: { listing: Listing }) {
   return (
     <div
       onClick={handleClick}
-      className="cursor-pointer rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col active:scale-[0.98] transition-transform"
+      style={{ "--i": index } as CSSProperties}
+      className="rq-stagger cursor-pointer rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col active:scale-[0.98] transition-transform"
     >
       <div className="relative w-full aspect-square bg-slate-800">
         {resolvedCoverUrl ? (

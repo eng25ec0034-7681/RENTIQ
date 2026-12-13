@@ -1,81 +1,78 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Plus, ShoppingBag, KeyRound, User } from "lucide-react";
-import { ActionSheet } from "./action-sheet";
+import { Home, Search, Plus, FileText, User } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+const navItems = [
+  { href: "/", icon: Home, label: "Home" },
+  { href: "/search", icon: Search, label: "Search" },
+  { href: "/give", icon: Plus, label: "List" },
+  { href: "/service-orders", icon: FileText, label: "Orders" },
+  { href: "/profile", icon: User, label: "Profile" },
+];
+
+const hiddenRoutes = ["/login", "/signup", "/reset-password", "/access-denied"];
 
 export function BottomNav() {
   const pathname = usePathname();
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
-  const hideOnPaths = ["/login", "/signup", "/reset-password"];
-  if (hideOnPaths.includes(pathname)) {
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUserId(user?.id || null);
+    });
+  }, []);
+
+  // Don't render on auth pages or if user not authenticated
+  if (!userId || hiddenRoutes.some((route) => pathname.startsWith(route))) {
     return null;
   }
 
-  // Action sits at index 2 so the + lands exactly in the middle of the bar.
-  const navItems = [
-    { label: "Home", href: "/", icon: Home },
-    { label: "Orders", href: "/orders", icon: ShoppingBag },
-    { label: "Action", href: "#action", icon: Plus, isAction: true },
-    { label: "Partner", href: "/partner", icon: KeyRound },
-    { label: "Profile", href: "/profile", icon: User },
-  ];
-
   return (
-    <>
-      <nav
-        aria-label="Bottom Navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 border-t border-slate-800 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="max-w-md mx-auto px-4 text-center pb-1">
-          <Link
-            href="/terms"
-            className="text-[10px] text-slate-600 hover:text-slate-400 transition-colors"
-          >
-            Terms
-          </Link>
-        </div>
+    <nav
+      className="fixed bottom-0 left-0 right-0 z-50 bg-slate-900 border-t border-slate-800"
+      style={{
+        paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        height: "calc(64px + env(safe-area-inset-bottom, 0px))",
+      }}
+    >
+      <div className="flex items-center justify-around h-full px-2">
+        {navItems.map((item) => {
+          const isActive = pathname === item.href;
+          const isCenter = item.href === "/give";
 
-        <div className="max-w-md mx-auto px-2 h-16 grid grid-cols-5 place-items-center">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-
-            if (item.isAction) {
-              return (
-                <button
-                  key="action-button"
-                  onClick={() => setIsSheetOpen(true)}
-                  aria-label="Create request or rental"
-                  className="justify-self-center w-12 h-12 rounded-full bg-brand-teal text-slate-950 flex items-center justify-center shadow-lg shadow-brand-teal/20 hover:scale-105 transition-transform min-h-[44px] min-w-[44px] -mt-4 border-2 border-slate-950"
-                >
-                  <Plus className="w-6 h-6 stroke-[2.5]" />
-                </button>
-              );
-            }
-
-            const isActive = pathname === item.href;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] w-full px-1 transition-colors ${isActive
-                  ? "text-brand-teal font-medium"
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] transition-colors ${
+                isActive
+                  ? "text-brand-teal"
                   : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {isCenter ? (
+                <div
+                  className={`flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all ${
+                    isActive
+                      ? "bg-brand-teal border-brand-teal text-slate-950"
+                      : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-600 hover:text-slate-200"
                   }`}
-              >
-                <Icon className={`w-5 h-5 ${isActive ? "stroke-[2.5]" : "stroke-[1.75]"}`} />
-                <span className="text-[10px] mt-1">{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-
-      <ActionSheet isOpen={isSheetOpen} onClose={() => setIsSheetOpen(false)} />
-    </>
+                >
+                  <item.icon className="w-6 h-6" />
+                </div>
+              ) : (
+                <item.icon className="w-5 h-5" />
+              )}
+              <span className="text-[10px] font-medium">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
