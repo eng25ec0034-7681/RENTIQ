@@ -697,9 +697,15 @@ export default function PartnerPage() {
       >
         <AlertCircle className="w-12 h-12 text-amber-400 mb-4" />
         <h1 className="text-xl font-bold text-white mb-2">Partner Access</h1>
-        <p className="text-base text-slate-300">
-          You are not registered as a student partner yet.
+        <p className="text-base text-slate-300 mb-5">
+          Register as a student partner to start accepting campus print and parcel deliveries.
         </p>
+        <Link
+          href="/partner/register"
+          className="rq-cta min-h-[44px] px-6 py-3 rounded-xl text-base font-bold inline-flex items-center justify-center transition"
+        >
+          Become a partner
+        </Link>
       </div>
     );
   }
