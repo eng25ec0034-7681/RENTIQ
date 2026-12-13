@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
@@ -102,6 +103,10 @@ export default function ServiceOrdersPage() {
   const [cancellingIds, setCancellingIds] = useState<Record<string, boolean>>({});
   const [confirmingIds, setConfirmingIds] = useState<Record<string, boolean>>({});
   const confirmTimersRef = useRef<Record<string, NodeJS.Timeout>>({});
+
+  const [cancelModalOrder, setCancelModalOrder] = useState<ServiceOrder | null>(null);
+  const [cancelReason, setCancelReason] = useState<string>("");
+  const [cancelOtherText, setCancelOtherText] = useState<string>("");
   const fetchingRef = useRef<Set<string>>(new Set());
   const lastKnownStatusRef = useRef<Record<string, string | null>>({});
   const isFirstLoadRef = useRef(true);
@@ -139,22 +144,53 @@ export default function ServiceOrdersPage() {
       return next;
     });
 
-    setCancellingIds((prev) => ({ ...prev, [orderId]: true }));
-    setCardErrors((prev) => ({ ...prev, [orderId]: null }));
+    // Show cancellation reason modal
+    setCancelModalOrder(order);
+    setCancelReason("");
+    setCancelOtherText("");
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelModalOrder) return;
+
+    const finalReason = cancelReason === "Other" ? cancelOtherText.trim() : cancelReason;
+    if (!finalReason) {
+      setCardErrors((prev) => ({
+        ...prev,
+        [cancelModalOrder.order_id]: "Please select a reason for cancellation",
+      }));
+      return;
+    }
+
+    setCancelModalOrder(null);
+    setCancellingIds((prev) => ({ ...prev, [cancelModalOrder.order_id]: true }));
+    setCardErrors((prev) => ({ ...prev, [cancelModalOrder.order_id]: null }));
 
     try {
       const rpcName =
-        order.kind === "PRINT"
+        cancelModalOrder.kind === "PRINT"
           ? "cancel_my_print_job"
           : "cancel_my_parcel_job";
+
+      // Try to update cancel_reason if the column exists
+      try {
+        const orderTable = cancelModalOrder.kind === "PRINT" ? "print_orders" : "parcel_orders";
+        await supabase
+          .from(orderTable)
+          .update({ cancel_reason: finalReason })
+          .eq("id", cancelModalOrder.order_id);
+      } catch {
+        // cancel_reason column may not exist yet, ignore error
+      }
+
       const { error } = await supabase.rpc(rpcName, {
-        p_order_id: orderId,
+        p_order_id: cancelModalOrder.order_id,
       });
 
       if (error) {
         setCardErrors((prev) => ({
           ...prev,
-          [orderId]: error.message || "This order can no longer be cancelled",
+          [cancelModalOrder.order_id]: error.message || "This order can no longer be cancelled",
         }));
         await loadOrders();
       } else {
@@ -163,13 +199,13 @@ export default function ServiceOrdersPage() {
     } catch (err: any) {
       setCardErrors((prev) => ({
         ...prev,
-        [orderId]: err?.message || "This order can no longer be cancelled",
+        [cancelModalOrder.order_id]: err?.message || "This order can no longer be cancelled",
       }));
       await loadOrders();
     } finally {
       setCancellingIds((prev) => {
         const next = { ...prev };
-        delete next[orderId];
+        delete next[cancelModalOrder.order_id];
         return next;
       });
     }
@@ -872,6 +908,73 @@ export default function ServiceOrdersPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Cancellation Reason Modal */}
+      {cancelModalOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-white">Cancel Order</h2>
+              <button
+                type="button"
+                onClick={() => setCancelModalOrder(null)}
+                className="w-10 h-10 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center min-h-[44px] min-w-[44px]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Reason for cancellation
+              </label>
+              <div className="flex flex-col gap-2">
+                {["Ordered by mistake", "Wrong details", "Taking too long", "Found elsewhere", "Other"].map((reason) => (
+                  <button
+                    key={reason}
+                    type="button"
+                    onClick={() => {
+                      setCancelReason(reason);
+                      setCancelOtherText("");
+                    }}
+                    className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-medium text-left transition ${
+                      cancelReason === reason
+                        ? "bg-brand-teal border-brand-teal text-slate-950"
+                        : "bg-slate-950 border-slate-700 text-slate-200 hover:border-slate-600"
+                    }`}
+                  >
+                    {reason}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {cancelReason === "Other" && (
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Please specify
+                </label>
+                <textarea
+                  value={cancelOtherText}
+                  onChange={(e) => setCancelOtherText(e.target.value)}
+                  placeholder="Enter your reason..."
+                  rows={3}
+                  className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-brand-teal resize-none"
+                />
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleConfirmCancel}
+              disabled={!cancelReason || (cancelReason === "Other" && !cancelOtherText.trim())}
+              className="w-full min-h-[44px] px-4 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-base font-semibold rounded-xl flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Confirm cancellation
+            </button>
+          </div>
         </div>
       )}
     </div>

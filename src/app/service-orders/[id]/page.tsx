@@ -81,6 +81,7 @@ export default function ServiceOrderDetailPage() {
   const [filePath, setFilePath] = useState<string | null>(null);
   const [openingFile, setOpeningFile] = useState(false);
   const [existingRating, setExistingRating] = useState<number | null>(null);
+  const [estimatedReadyMinutes, setEstimatedReadyMinutes] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +120,7 @@ export default function ServiceOrderDetailPage() {
           try {
             const { data: printOrder } = await supabase
               .from("print_orders")
-              .select("file_path")
+              .select("file_path, created_at")
               .eq("id", matched.order_id)
               .maybeSingle();
             setFilePath(
@@ -127,11 +128,32 @@ export default function ServiceOrderDetailPage() {
                 ? printOrder.file_path
                 : null
             );
+
+            // Calculate estimated ready time for print orders
+            if (matched.job_status !== "COMPLETED" && printOrder?.created_at) {
+              try {
+                const { data: jobsAhead } = await supabase
+                  .from("print_jobs")
+                  .select("id")
+                  .in("status", ["ACCEPTED", "AT_SHOP", "PRINTING", "SEARCHING_PARTNER"])
+                  .lt("created_at", printOrder.created_at);
+
+                const jobsCount = Array.isArray(jobsAhead) ? jobsAhead.length : 0;
+                const estimatedMinutes = (jobsCount * 10) + 15;
+                setEstimatedReadyMinutes(estimatedMinutes);
+              } catch {
+                setEstimatedReadyMinutes(null);
+              }
+            } else {
+              setEstimatedReadyMinutes(null);
+            }
           } catch {
             setFilePath(null);
+            setEstimatedReadyMinutes(null);
           }
         } else {
           setFilePath(null);
+          setEstimatedReadyMinutes(null);
         }
 
         // Query partner_reviews by order_id; handle empty table without throwing
@@ -359,6 +381,15 @@ export default function ServiceOrderDetailPage() {
                 )}
               </button>
               <ShareFileButton filePath={filePath} orderId={order.order_id} />
+            </div>
+          )}
+
+          {order.kind === "PRINT" && estimatedReadyMinutes !== null && (
+            <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-3 flex items-center gap-2">
+              <Printer className="w-5 h-5 text-blue-400" />
+              <span className="text-sm text-blue-300">
+                Ready in about {estimatedReadyMinutes} minute{estimatedReadyMinutes !== 1 ? "s" : ""}
+              </span>
             </div>
           )}
 

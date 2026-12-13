@@ -13,6 +13,10 @@ import {
   ArrowLeft,
   Phone,
   MessageCircle,
+  Upload,
+  Camera,
+  Star,
+  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
@@ -34,11 +38,26 @@ interface ActiveJob {
   created_at: string;
   customer_name: string | null;
   customer_phone: string | null;
+  customer_id: string | null;
 }
 
 interface StepInfo {
   label: string;
   nextStatus: string;
+}
+
+interface JobProof {
+  id: string;
+  job_kind: string;
+  job_id: string;
+  storage_path: string;
+  caption: string | null;
+  created_at: string;
+}
+
+interface CustomerRating {
+  avg_rating: number;
+  review_count: number;
 }
 
 const PRINT_STEPS: Record<string, StepInfo> = {
@@ -91,6 +110,16 @@ export default function PartnerActiveJobsPage() {
   const [updatingJobId, setUpdatingJobId] = useState<string | null>(null);
   const [openingFileId, setOpeningFileId] = useState<string | null>(null);
 
+  const [deliveryProofs, setDeliveryProofs] = useState<Record<string, JobProof>>({});
+  const [uploadingProofJobId, setUploadingProofJobId] = useState<string | null>(null);
+  const [customerRatings, setCustomerRatings] = useState<Record<string, CustomerRating>>({});
+  const [customerReviews, setCustomerReviews] = useState<Record<string, number>>({});
+
+  const [ratingModalJob, setRatingModalJob] = useState<ActiveJob | null>(null);
+  const [ratingValue, setRatingValue] = useState<number>(0);
+  const [ratingComment, setRatingComment] = useState<string>("");
+  const [submittingRating, setSubmittingRating] = useState(false);
+
   const loadJobs = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
@@ -106,6 +135,66 @@ export default function PartnerActiveJobsPage() {
 
       if (data && Array.isArray(data)) {
         setJobs(data as ActiveJob[]);
+
+        // Load delivery proofs for delivered jobs
+        const deliveredJobs = (data as ActiveJob[]).filter(j => j.job_status === "DELIVERED");
+        if (deliveredJobs.length > 0) {
+          try {
+            const { data: proofs } = await supabase
+              .from("job_proofs")
+              .select("id, job_kind, job_id, storage_path, caption, created_at")
+              .in("job_id", deliveredJobs.map(j => j.job_id))
+              .eq("job_kind", "DELIVERY");
+
+            if (proofs && Array.isArray(proofs)) {
+              const proofMap: Record<string, JobProof> = {};
+              for (const proof of proofs) {
+                proofMap[proof.job_id] = proof;
+              }
+              setDeliveryProofs(proofMap);
+            }
+          } catch {
+            // job_proofs table may not exist yet
+          }
+        }
+
+        // Load customer ratings for completed jobs
+        const completedJobs = (data as ActiveJob[]).filter(j => j.job_status === "COMPLETED");
+        if (completedJobs.length > 0) {
+          try {
+            const { data: ratings } = await supabase
+              .from("customer_ratings")
+              .select("customer_id, avg_rating, review_count")
+              .in("customer_id", completedJobs.map(j => j.customer_id).filter(Boolean));
+
+            if (ratings && Array.isArray(ratings)) {
+              const ratingMap: Record<string, CustomerRating> = {};
+              for (const rating of ratings) {
+                ratingMap[rating.customer_id] = rating;
+              }
+              setCustomerRatings(ratingMap);
+            }
+          } catch {
+            // customer_ratings table may not exist yet
+          }
+
+          try {
+            const { data: reviews } = await supabase
+              .from("customer_reviews")
+              .select("order_id, rating")
+              .in("order_id", completedJobs.map(j => j.order_id));
+
+            if (reviews && Array.isArray(reviews)) {
+              const reviewMap: Record<string, number> = {};
+              for (const review of reviews) {
+                reviewMap[review.order_id] = review.rating;
+              }
+              setCustomerReviews(reviewMap);
+            }
+          } catch {
+            // customer_reviews table may not exist yet
+          }
+        }
       } else {
         setJobs([]);
       }
@@ -238,7 +327,88 @@ export default function PartnerActiveJobsPage() {
     setCodes((prev) => ({ ...prev, [jobId]: digitsOnly }));
   };
 
+  const handleUploadDeliveryProof = async (job: ActiveJob, file: File) => {
+    setUploadingProofJobId(job.job_id);
+    setCardErrors((prev) => ({ ...prev, [job.job_id]: null }));
+
+    try {
+      const formData = new FormData();
+      formData.append("job_kind", "DELIVERY");
+      formData.append("job_id", job.job_id);
+      formData.append("order_id", job.order_id);
+      formData.append("photo", file);
+
+      const res = await fetch("/api/partner/job-proof", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setCardErrors((prev) => ({
+          ...prev,
+          [job.job_id]: data.error || "Failed to upload proof photo.",
+        }));
+        return;
+      }
+
+      setDeliveryProofs((prev) => ({
+        ...prev,
+        [job.job_id]: data.proof,
+      }));
+    } catch (err: any) {
+      setCardErrors((prev) => ({
+        ...prev,
+        [job.job_id]: err?.message || "Failed to upload proof photo.",
+      }));
+    } finally {
+      setUploadingProofJobId(null);
+    }
+  };
+
+  const handleSubmitCustomerRating = async () => {
+    if (!ratingModalJob || ratingValue === 0 || submittingRating) return;
+
+    setSubmittingRating(true);
+    try {
+      const { error } = await supabase
+        .from("customer_reviews")
+        .insert({
+          order_id: ratingModalJob.order_id,
+          order_kind: ratingModalJob.kind,
+          partner_id: (await supabase.auth.getUser()).data.user?.id,
+          customer_id: ratingModalJob.customer_id,
+          rating: ratingValue,
+          comment: ratingComment.trim() || null,
+        });
+
+      if (error) {
+        setCardErrors((prev) => ({
+          ...prev,
+          [ratingModalJob.job_id]: error.message || "Failed to submit rating.",
+        }));
+      } else {
+        setCustomerReviews((prev) => ({
+          ...prev,
+          [ratingModalJob.order_id]: ratingValue,
+        }));
+        setRatingModalJob(null);
+        setRatingValue(0);
+        setRatingComment("");
+      }
+    } catch (err: any) {
+      setCardErrors((prev) => ({
+        ...prev,
+        [ratingModalJob.job_id]: err?.message || "Failed to submit rating.",
+      }));
+    } finally {
+      setSubmittingRating(false);
+    }
+  };
+
   return (
+    <>
     <div
       className="flex-1 flex flex-col px-4 py-6 max-w-xl mx-auto w-full"
       style={{
@@ -312,7 +482,11 @@ export default function PartnerActiveJobsPage() {
             const stepMap = job.kind === "PRINT" ? PRINT_STEPS : PARCEL_STEPS;
             const currentStep = stepMap[job.job_status];
             const isDelivered = job.job_status === "DELIVERED";
+            const isCompleted = job.job_status === "COMPLETED";
             const codeInput = codes[job.job_id] || "";
+            const hasDeliveryProof = !!deliveryProofs[job.job_id];
+            const customerRating = customerRatings[job.customer_id || ""] || null;
+            const hasRatedCustomer = !!customerReviews[job.order_id];
 
             return (
               <div
@@ -443,6 +617,47 @@ export default function PartnerActiveJobsPage() {
                 <div className="pt-2">
                   {isDelivered ? (
                     <div className="flex flex-col gap-3">
+                      {/* Delivery Proof Photo Upload */}
+                      {!hasDeliveryProof ? (
+                        <div className="bg-slate-950 border border-slate-700 rounded-xl p-4">
+                          <label className="block text-base font-medium text-slate-300 mb-2">
+                            Upload delivery proof photo (required)
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadDeliveryProof(job, file);
+                            }}
+                            disabled={uploadingProofJobId === job.job_id}
+                            className="hidden"
+                            id={`proof-${job.job_id}`}
+                          />
+                          <label
+                            htmlFor={`proof-${job.job_id}`}
+                            className="flex items-center justify-center gap-2 cursor-pointer min-h-[44px] px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-base font-medium rounded-xl transition disabled:opacity-50"
+                          >
+                            {uploadingProofJobId === job.job_id ? (
+                              <>
+                                <Loader2 className="w-5 h-5 animate-spin" />
+                                <span>Uploading...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Camera className="w-5 h-5" />
+                                <span>Take or upload photo</span>
+                              </>
+                            )}
+                          </label>
+                        </div>
+                      ) : (
+                        <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-3 flex items-center gap-2">
+                          <Upload className="w-5 h-5 text-green-400" />
+                          <span className="text-sm text-green-300">Delivery proof uploaded</span>
+                        </div>
+                      )}
+
                       <div>
                         <label
                           htmlFor={`code-${job.job_id}`}
@@ -467,7 +682,7 @@ export default function PartnerActiveJobsPage() {
                       <button
                         type="button"
                         onClick={() => handleComplete(job)}
-                        disabled={codeInput.length !== 4 || isUpdating}
+                        disabled={codeInput.length !== 4 || !hasDeliveryProof || isUpdating}
                         className="w-full min-h-[44px] px-4 py-2.5 bg-[#00E5B0] hover:bg-[#00c99a] text-slate-950 text-base font-semibold rounded-xl flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isUpdating ? (
@@ -497,6 +712,47 @@ export default function PartnerActiveJobsPage() {
                       )}
                     </button>
                   ) : null}
+
+                  {/* Customer Rating Section for Completed Jobs */}
+                  {isCompleted && (
+                    <div className="pt-2 border-t border-slate-800">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-slate-300">Customer rating</span>
+                        {customerRating ? (
+                          <div className="flex items-center gap-1">
+                            <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                            <span className="text-sm font-semibold text-white">
+                              {customerRating.avg_rating.toFixed(1)}
+                            </span>
+                            <span className="text-xs text-slate-500">
+                              ({customerRating.review_count})
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-500">No ratings yet</span>
+                        )}
+                      </div>
+                      {hasRatedCustomer ? (
+                        <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-3 flex items-center gap-2">
+                          <Star className="w-4 h-4 text-green-400 fill-green-400" />
+                          <span className="text-sm text-green-300">You rated this customer</span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRatingModalJob(job);
+                            setRatingValue(0);
+                            setRatingComment("");
+                          }}
+                          className="w-full min-h-[44px] px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-medium rounded-xl flex items-center justify-center gap-2 transition"
+                        >
+                          <Star className="w-4 h-4" />
+                          <span>Rate customer</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -504,5 +760,80 @@ export default function PartnerActiveJobsPage() {
         </div>
       )}
     </div>
+
+    {/* Customer Rating Modal */}
+    {ratingModalJob && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-bold text-white">Rate Customer</h2>
+            <button
+              type="button"
+              onClick={() => setRatingModalJob(null)}
+              className="w-10 h-10 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center min-h-[44px] min-w-[44px]"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-slate-300 mb-2">
+              Your rating
+            </label>
+            <div className="flex gap-2">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setRatingValue(star)}
+                  className="text-3xl transition hover:scale-110"
+                >
+                  <Star
+                    className={`w-8 h-8 ${
+                      star <= ratingValue
+                        ? "text-yellow-400 fill-yellow-400"
+                        : "text-slate-600"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-slate-300 mb-2">
+              Comment (optional, max 300 chars)
+            </label>
+            <textarea
+              value={ratingComment}
+              onChange={(e) => setRatingComment(e.target.value.slice(0, 300))}
+              placeholder="Share your experience with this customer..."
+              rows={3}
+              className="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-[#00E5B0] resize-none"
+            />
+            <p className="text-xs text-slate-500 mt-1 text-right">
+              {ratingComment.length}/300
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSubmitCustomerRating}
+            disabled={ratingValue === 0 || submittingRating}
+            className="w-full min-h-[44px] px-4 py-2.5 bg-[#00E5B0] hover:bg-[#00c99a] text-slate-950 text-base font-semibold rounded-xl flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {submittingRating ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>Submitting...</span>
+              </>
+            ) : (
+              <span>Submit rating</span>
+            )}
+          </button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
