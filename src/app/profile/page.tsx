@@ -45,6 +45,7 @@ export default function ProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [hasPartnerProfile, setHasPartnerProfile] = useState(false);
+  const [partnerChecked, setPartnerChecked] = useState(false);
   const [hasAdminRole, setHasAdminRole] = useState(false);
 
   // Editable fields
@@ -79,14 +80,13 @@ export default function ProfilePage() {
           .maybeSingle(),
       ]);
 
-      if (partnerRes.data) {
-        setHasPartnerProfile(true);
-      }
+      setHasPartnerProfile(Boolean(partnerRes.data));
+      setPartnerChecked(true);
       if (adminRes.data) {
         setHasAdminRole(true);
       }
     } catch {
-      // Safe fallback
+      setPartnerChecked(true);
     }
   };
 
@@ -548,7 +548,7 @@ export default function ProfilePage() {
         </section>
 
         {/* Partner */}
-        {hasPartnerProfile && (
+        {hasPartnerProfile ? (
           <section>
             <h3 className="text-sm font-semibold uppercase text-slate-400 tracking-wider mb-3 px-1">
               Partner
@@ -575,7 +575,7 @@ export default function ProfilePage() {
               >
                 <div className="flex flex-col text-left">
                   <span className="text-base font-semibold text-white group-hover:text-brand-teal transition">
-                    Partner earnings
+                    My earnings
                   </span>
                   <span className="text-sm text-slate-400 mt-0.5">
                     Today and this week
@@ -583,9 +583,51 @@ export default function ProfilePage() {
                 </div>
                 <ChevronRight className="w-5 h-5 text-slate-500 group-hover:text-white transition shrink-0 ml-3" />
               </Link>
+
+              <Link
+                href="/partner/schedule"
+                className="w-full min-h-[44px] flex items-center justify-between p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-slate-700 hover:bg-slate-800/50 transition group"
+              >
+                <div className="flex flex-col text-left">
+                  <span className="text-base font-semibold text-white group-hover:text-brand-teal transition">
+                    Schedule
+                  </span>
+                  <span className="text-sm text-slate-400 mt-0.5">
+                    Weekly availability hours
+                  </span>
+                </div>
+                <ChevronRight className="w-5 h-5 text-slate-500 group-hover:text-white transition shrink-0 ml-3" />
+              </Link>
+
+              <Link
+                href="/partner/payout"
+                className="w-full min-h-[44px] flex items-center justify-between p-4 bg-slate-900 border border-slate-800 rounded-xl hover:border-slate-700 hover:bg-slate-800/50 transition group"
+              >
+                <div className="flex flex-col text-left">
+                  <span className="text-base font-semibold text-white group-hover:text-brand-teal transition">
+                    Payout
+                  </span>
+                  <span className="text-sm text-slate-400 mt-0.5">
+                    UPI details for partner payouts
+                  </span>
+                </div>
+                <ChevronRight className="w-5 h-5 text-slate-500 group-hover:text-white transition shrink-0 ml-3" />
+              </Link>
             </div>
           </section>
-        )}
+        ) : partnerChecked ? (
+          <section>
+            <h3 className="text-sm font-semibold uppercase text-slate-400 tracking-wider mb-3 px-1">
+              Partner
+            </h3>
+            <Link
+              href="/partner"
+              className="rq-cta w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-base font-bold transition"
+            >
+              Become a partner
+            </Link>
+          </section>
+        ) : null}
 
         {/* Admin */}
         {hasAdminRole && (
