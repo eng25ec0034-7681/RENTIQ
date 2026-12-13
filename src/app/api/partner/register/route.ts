@@ -50,47 +50,35 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: phoneError.message }, { status: 500 });
     }
 
-    // Insert (or update if already exists) into public.partner_profiles
-    const { data: existing } = await db
+    const payload = {
+      user_id: user.id,
+      is_approved: true,
+      is_online: false,
+      zones,
+    };
+    console.log("partner_profiles upsert payload:", payload);
+
+    const { data: partner, error: upsertError } = await db
       .from("partner_profiles")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (existing) {
-      const { data: updated, error: updateError } = await db
-        .from("partner_profiles")
-        .update({
-          is_approved: true,
-          is_online: false,
-          zones,
-        })
-        .eq("user_id", user.id)
-        .select("user_id, is_approved, is_online, zones")
-        .single();
-
-      if (updateError) {
-        return NextResponse.json({ error: updateError.message }, { status: 500 });
-      }
-      return NextResponse.json({ partner: updated }, { status: 200 });
-    }
-
-    const { data: inserted, error: insertError } = await db
-      .from("partner_profiles")
-      .insert({
-        user_id: user.id,
-        is_approved: true,
-        is_online: false,
-        zones,
-      })
-      .select("user_id, is_approved, is_online, zones")
+      .upsert(payload, { onConflict: "user_id" })
+      .select("user_id, is_approved, is_online, radius_km, created_at, updated_at, zones")
       .single();
 
-    if (insertError) {
-      return NextResponse.json({ error: insertError.message }, { status: 500 });
+    if (upsertError || !partner) {
+      if (upsertError) {
+        console.error(
+          "partner_profiles upsert error:",
+          upsertError.code,
+          upsertError.message
+        );
+      }
+      return NextResponse.json(
+        { error: upsertError?.message || "Could not register partner" },
+        { status: 500 }
+      );
     }
 
-    return NextResponse.json({ partner: inserted }, { status: 201 });
+    return NextResponse.json({ partner }, { status: 200 });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal server error";
     return NextResponse.json({ error: message }, { status: 500 });

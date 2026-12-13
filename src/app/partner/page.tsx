@@ -339,7 +339,7 @@ export default function PartnerPage() {
 
       const { data, error } = await supabase
         .from("partner_profiles")
-        .select("user_id, is_approved, is_online, radius_km, zones, mon_start, mon_end, tue_start, tue_end, wed_start, wed_end, thu_start, thu_end, fri_start, fri_end, sat_start, sat_end, sun_start, sun_end")
+        .select("user_id, is_approved, is_online, radius_km, created_at, updated_at, zones")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -363,20 +363,6 @@ export default function PartnerPage() {
       } catch {
         // Ignore if partner_schedule is unavailable
       }
-
-      // Populate schedule state if schedule fields exist
-      const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-      const scheduleData: Record<string, { start: string; end: string }> = {};
-      for (const day of days) {
-        const startKey = `${day}_start` as keyof PartnerProfile;
-        const endKey = `${day}_end` as keyof PartnerProfile;
-        const start = data[startKey] as string | null | undefined;
-        const end = data[endKey] as string | null | undefined;
-        if (start && end) {
-          scheduleData[day] = { start, end };
-        }
-      }
-      setSchedule(scheduleData);
     } catch {
       setNoProfile(true);
     } finally {

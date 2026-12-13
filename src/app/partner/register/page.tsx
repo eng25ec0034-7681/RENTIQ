@@ -83,18 +83,57 @@ export default function PartnerRegisterPage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/partner/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phone: cleanedPhone,
-          zones: selectedZones,
-        }),
-      });
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || "Could not register as partner.");
+      if (authError || !user) {
+        router.replace("/login");
+        return;
+      }
+
+      const { error: phoneError } = await supabase
+        .from("profiles")
+        .update({ phone: cleanedPhone })
+        .eq("id", user.id);
+
+      if (phoneError) {
+        console.error("profiles phone update error:", phoneError.code, phoneError.message);
+        throw new Error(
+          phoneError.code ? `[${phoneError.code}] ${phoneError.message}` : phoneError.message
+        );
+      }
+
+      const payload = {
+        user_id: user.id,
+        is_approved: true,
+        is_online: false,
+        zones: selectedZones,
+      };
+      console.log("partner_profiles upsert payload:", payload);
+
+      const { data: partnerRow, error: upsertError } = await supabase
+        .from("partner_profiles")
+        .upsert(payload, { onConflict: "user_id" })
+        .select("user_id, is_approved, is_online, radius_km, created_at, updated_at, zones")
+        .single();
+
+      if (upsertError || !partnerRow) {
+        if (upsertError) {
+          console.error(
+            "partner_profiles upsert error:",
+            upsertError.code,
+            upsertError.message,
+            upsertError
+          );
+          throw new Error(
+            upsertError.code
+              ? `[${upsertError.code}] ${upsertError.message}`
+              : upsertError.message
+          );
+        }
+        throw new Error("Could not register as partner.");
       }
 
       router.push("/partner");
