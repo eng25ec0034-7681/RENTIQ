@@ -18,6 +18,24 @@ export default function PartnerEarningsPage() {
   const [error, setError] = useState<string | null>(null);
   const [todayRows, setTodayRows] = useState<EarningsRow[]>([]);
   const [weekRows, setWeekRows] = useState<EarningsRow[]>([]);
+  const [showSplash, setShowSplash] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (sessionStorage.getItem("earnings_splash")) return;
+    sessionStorage.setItem("earnings_splash", "1");
+
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReduced) return;
+
+    setShowSplash(true);
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, []);
 
   const loadEarnings = useCallback(async () => {
     setLoading(true);
@@ -73,6 +91,78 @@ export default function PartnerEarningsPage() {
       className="flex-1 flex flex-col px-4 py-6 max-w-lg mx-auto w-full text-base text-slate-300"
       style={{ paddingBottom: "calc(8rem + env(safe-area-inset-bottom))" }}
     >
+      {showSplash && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-slate-950/75 overflow-hidden"
+          style={{ animation: "earningsOverlayFade 1.2s ease-out forwards" }}
+        >
+          <style>{`
+            @keyframes coinFall {
+              0% {
+                transform: translateY(-10vh) rotate(0deg);
+                opacity: 0;
+              }
+              15% {
+                opacity: 1;
+              }
+              80% {
+                opacity: 1;
+              }
+              100% {
+                transform: translateY(105vh) rotate(220deg);
+                opacity: 0;
+              }
+            }
+            @keyframes earningsScaleIn {
+              0% {
+                transform: scale(0.75);
+                opacity: 0;
+              }
+              30% {
+                transform: scale(1.04);
+                opacity: 1;
+              }
+              100% {
+                transform: scale(1);
+                opacity: 1;
+              }
+            }
+            @keyframes earningsOverlayFade {
+              0%, 75% {
+                opacity: 1;
+              }
+              100% {
+                opacity: 0;
+              }
+            }
+          `}</style>
+          {Array.from({ length: 20 }).map((_, i) => {
+            const left = `${(i * 5 + (i % 3) * 2) % 96}%`;
+            const size = 16 + (i % 4) * 6;
+            const delay = `${(i % 6) * 0.08}s`;
+            const duration = `${0.85 + (i % 4) * 0.1}s`;
+            return (
+              <span
+                key={i}
+                className="absolute top-0 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 border border-yellow-200/80 shadow-md"
+                style={{
+                  left,
+                  width: `${size}px`,
+                  height: `${size}px`,
+                  animation: `coinFall ${duration} ease-in ${delay} forwards`,
+                }}
+              />
+            );
+          })}
+          <p
+            className="relative z-10 text-3xl font-extrabold tracking-tight text-amber-300 drop-shadow-lg"
+            style={{ animation: "earningsScaleIn 0.6s ease-out forwards" }}
+          >
+            Your earnings
+          </p>
+        </div>
+      )}
       {/* Back link */}
       <div className="mb-6">
         <Link

@@ -15,6 +15,7 @@ import {
 } from "@/lib/print/pricing";
 import StationeryPicker, { StationeryItem } from "@/components/StationeryPicker";
 import { AddressPicker } from "@/components/AddressPicker";
+import { OrderPlacedSplash } from "@/components/OrderPlacedSplash";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -365,6 +366,7 @@ export default function PrintPage() {
         </div>
       )}
 
+      {submittedOrder && <OrderPlacedSplash variant="print" />}
       {submittedOrder ? (
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
           <div className="text-center">

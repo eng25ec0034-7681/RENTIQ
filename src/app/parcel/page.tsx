@@ -11,6 +11,7 @@ import {
   PARCEL_PAYMENT_METHODS,
 } from "@/lib/validation/parcelSchema";
 import { AddressPicker } from "@/components/AddressPicker";
+import { OrderPlacedSplash } from "@/components/OrderPlacedSplash";
 
 interface SubmittedTotals {
   order_id: string;
@@ -213,6 +214,7 @@ export default function ParcelPage() {
         </div>
       )}
 
+      {submittedTotals && <OrderPlacedSplash variant="parcel" />}
       {submittedTotals ? (
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
           <div className="text-center">

@@ -68,6 +68,38 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
+  if (user && user.email?.toLowerCase().endsWith("@dsu.edu.in")) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("onboarding_completed")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const isCompleted = profile?.onboarding_completed === true;
+    const isAuthPage =
+      pathname === "/login" ||
+      pathname.startsWith("/login/") ||
+      pathname === "/signup" ||
+      pathname.startsWith("/signup/");
+
+    if (isCompleted && isAuthPage) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/";
+      return NextResponse.redirect(redirectUrl);
+    }
+
+    const isOnboardingExempt =
+      isPublicPath ||
+      pathname === "/onboarding" ||
+      pathname.startsWith("/onboarding/");
+
+    if (!isCompleted && !isOnboardingExempt) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/onboarding";
+      return NextResponse.redirect(redirectUrl);
+    }
+  }
+
   return response;
 }
 
