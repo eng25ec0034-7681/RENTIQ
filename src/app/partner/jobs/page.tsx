@@ -471,7 +471,7 @@ export default function PartnerActiveJobsPage() {
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
           {jobs.map((job, idx) => {
             const isUpdating = updatingJobId === job.job_id;
             const isOpening = openingFileId === job.job_id;
@@ -490,7 +490,7 @@ export default function PartnerActiveJobsPage() {
               <div
                 key={job.job_id}
                 style={{ "--i": Math.min(idx, 11) } as React.CSSProperties}
-                className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3 shadow-lg rq-slide-up rq-stagger"
+                className="bg-white border border-slate-200 rounded-lg p-3 flex flex-col gap-2 shadow-sm rq-slide-up rq-stagger"
               >
                 {/* Header: Kind Badge & Status */}
                 <div className="flex items-center justify-between">

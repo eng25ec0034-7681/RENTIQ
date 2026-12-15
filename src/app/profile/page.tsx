@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { AvatarLightbox } from "@/components/AvatarLightbox";
 import {
   User,
   ShieldCheck,
@@ -295,8 +296,12 @@ export default function ProfilePage() {
         <div className="relative mb-3">
           <div className="w-24 h-24 rounded-full overflow-hidden bg-slate-800 border-2 border-brand-teal/40 flex items-center justify-center shadow-lg">
             {profile?.profile_photo_url ? (
-              // eslint-disable-next-next/no-img-element
-              <img src={profile.profile_photo_url} alt={profile.name} className="w-full h-full object-cover" />
+              <AvatarLightbox
+                src={profile.profile_photo_url}
+                alt={profile.name || "Profile photo"}
+              >
+                <img src={profile.profile_photo_url} alt={profile.name} className="w-24 h-24 rounded-full object-cover" />
+              </AvatarLightbox>
             ) : (
               <User className="w-12 h-12 text-slate-500" />
             )}

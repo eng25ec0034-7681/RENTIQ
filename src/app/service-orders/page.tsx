@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
+import { AvatarLightbox } from "@/components/AvatarLightbox";
 import { RatePartnerSection } from "@/components/RatePartnerSection";
 import { ShareFileButton } from "@/components/ShareFileButton";
 import { OrdersListSkeleton } from "@/components/Skeleton";
@@ -664,7 +665,7 @@ export default function ServiceOrdersPage() {
               <div
                 key={order.order_id}
                 style={{ "--i": Math.min(idx, 11) } as React.CSSProperties}
-                className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3 shadow-lg rq-slide-up rq-stagger"
+                className="bg-white border border-slate-200 rounded-lg p-3 flex flex-col gap-2 shadow-sm rq-slide-up rq-stagger"
               >
                 {/* Header: Kind Badge & Status */}
                 <div className="flex items-center justify-between">
@@ -717,11 +718,16 @@ export default function ServiceOrdersPage() {
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
                             {partnerContacts[order.order_id].photoUrl ? (
-                              <img
-                                src={partnerContacts[order.order_id].photoUrl!}
+                              <AvatarLightbox
+                                src={partnerContacts[order.order_id].photoUrl}
                                 alt={partnerContacts[order.order_id].name ?? "Partner"}
-                                className="w-10 h-10 rounded-full object-cover border border-brand-teal/25 shrink-0"
-                              />
+                              >
+                                <img
+                                  src={partnerContacts[order.order_id].photoUrl!}
+                                  alt={partnerContacts[order.order_id].name ?? "Partner"}
+                                  className="w-10 h-10 rounded-full object-cover border border-brand-teal/25 shrink-0"
+                                />
+                              </AvatarLightbox>
                             ) : (
                               <div className="w-10 h-10 rounded-full bg-brand-teal/15 border border-brand-teal/30 text-brand-teal font-bold text-sm flex items-center justify-center shrink-0">
                                 {(partnerContacts[order.order_id].name ?? "P")

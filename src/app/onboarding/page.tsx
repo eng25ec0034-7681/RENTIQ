@@ -44,7 +44,7 @@ export default function OnboardingPage() {
       const { data: profile } = await supabase
         .from("profiles")
         .select(
-          "display_name, phone, college, profile_photo_url, onboarding_completed"
+          "name, display_name, phone, college, profile_photo_url, onboarding_completed"
         )
         .eq("id", user.id)
         .maybeSingle();
@@ -57,7 +57,9 @@ export default function OnboardingPage() {
       }
 
       if (profile) {
-        if (profile.display_name) setDisplayName(profile.display_name);
+        if (profile.name || profile.display_name) {
+          setDisplayName(profile.name || profile.display_name || "");
+        }
         if (profile.phone) setPhone(profile.phone);
         if (profile.college) setCollege(profile.college);
         if (profile.profile_photo_url) {
@@ -105,6 +107,12 @@ export default function OnboardingPage() {
     e.preventDefault();
     if (!isFormValid || !userId) return;
 
+    const trimmedName = displayName.trim();
+    if (!trimmedName) {
+      setError("Please enter your name.");
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -137,7 +145,8 @@ export default function OnboardingPage() {
         .upsert(
           {
             id: userId,
-            display_name: displayName.trim(),
+            name: trimmedName,
+            display_name: trimmedName,
             phone: phone.trim(),
             college: college.trim() || null,
             profile_photo_url: finalPhotoUrl,
