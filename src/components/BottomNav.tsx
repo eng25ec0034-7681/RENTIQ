@@ -7,12 +7,14 @@ import {
   Home,
   Search,
   Plus,
+  PlusCircle,
   ClipboardList,
   User,
-  PackagePlus,
   Printer,
   Package,
-  Compass,
+  KeyRound,
+  MessageCircle,
+  Heart,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -32,24 +34,52 @@ const navItems = [
 
 const sheetActions = [
   {
+    href: "/rent",
+    icon: Search,
+    label: "Rent something",
+    description: "browse items on campus",
+  },
+  {
     href: "/give",
-    icon: PackagePlus,
-    label: "List something to rent",
+    icon: PlusCircle,
+    label: "List an item",
+    description: "earn from what you own",
   },
   {
     href: "/print",
     icon: Printer,
     label: "Print & Xerox",
+    description: "upload and collect",
   },
   {
     href: "/parcel",
     icon: Package,
     label: "Send a parcel",
+    description: "campus to campus",
   },
   {
-    href: "/rent",
-    icon: Compass,
-    label: "Browse rentals",
+    href: "/orders",
+    icon: ClipboardList,
+    label: "My orders",
+    description: "track what you placed",
+  },
+  {
+    href: "/service-orders",
+    icon: KeyRound,
+    label: "Service orders",
+    description: "handover codes",
+  },
+  {
+    href: "/messages",
+    icon: MessageCircle,
+    label: "Messages",
+    description: "talk to your partner",
+  },
+  {
+    href: "/favorites",
+    icon: Heart,
+    label: "Favourites",
+    description: "saved for later",
   },
 ];
 
@@ -166,9 +196,10 @@ export function BottomNav() {
               : undefined,
         }}
       >
-        <div className="flex items-center justify-between px-5 pt-3 pb-2">
-          <div className="w-8" />
-          <div className="w-10 h-1 rounded-full bg-slate-300" />
+        <div className="px-4 pt-3 pb-2 flex items-center justify-between">
+          <h2 className="text-base font-bold text-slate-900">
+            What do you need?
+          </h2>
           <button
             type="button"
             onClick={() => {
@@ -182,7 +213,7 @@ export function BottomNav() {
           </button>
         </div>
 
-        <div className="px-4 pt-1 pb-2 grid grid-cols-1 gap-1.5">
+        <div className="px-4 pt-1 pb-2 grid grid-cols-2 gap-3">
           {sheetActions.map((action) => {
             const ActionIcon = action.icon;
             return (
@@ -190,14 +221,19 @@ export function BottomNav() {
                 key={action.href}
                 href={action.href}
                 onClick={() => setSheetOpen(false)}
-                className="flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-slate-800 hover:bg-slate-100 active:bg-slate-200 transition-colors"
+                className="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 bg-white hover:border-slate-300 active:scale-[0.98] transition-all min-w-0"
               >
-                <span className="flex items-center justify-center w-10 h-10 rounded-full bg-brand-teal/15 text-brand-teal shrink-0">
-                  <ActionIcon className="w-5 h-5" />
+                <span className="flex items-center justify-center w-9 h-9 rounded-lg bg-brand-teal/10 text-brand-teal shrink-0">
+                  <ActionIcon className="w-4 h-4" />
                 </span>
-                <span className="text-sm font-medium leading-none">
-                  {action.label}
-                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-800 truncate leading-tight">
+                    {action.label}
+                  </p>
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5 leading-tight">
+                    {action.description}
+                  </p>
+                </div>
               </Link>
             );
           })}
