@@ -42,19 +42,23 @@ export async function POST(request: Request) {
       );
     }
 
-    // Verify the partner owns this job
+    // Verify the partner owns this job (without filtering by status)
     const jobTable = jobKind === "PRINT" ? "print_jobs" : "parcel_jobs";
     const { data: job, error: jobError } = await supabase
       .from(jobTable)
       .select("id, partner_id, order_id")
       .eq("id", jobId)
-      .single();
+      .eq("partner_id", user.id)
+      .maybeSingle();
 
-    if (jobError || !job) {
-      return NextResponse.json({ error: "Job not found" }, { status: 404 });
+    if (jobError) {
+      return NextResponse.json(
+        { error: `${jobError.code ?? "JOB_QUERY_ERROR"}: ${jobError.message}` },
+        { status: 500 }
+      );
     }
 
-    if (job.partner_id !== user.id) {
+    if (job && job.partner_id !== user.id) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 });
     }
 
@@ -80,7 +84,7 @@ export async function POST(request: Request) {
       .insert({
         job_kind: jobKind,
         job_id: jobId,
-        order_id: orderId || job.order_id,
+        order_id: orderId || job?.order_id || null,
         partner_id: user.id,
         storage_path: filePath,
         caption: caption?.trim() || null,
@@ -89,7 +93,10 @@ export async function POST(request: Request) {
       .single();
 
     if (insertError) {
-      return NextResponse.json({ error: insertError.message }, { status: 500 });
+      return NextResponse.json(
+        { error: `${insertError.code ?? "INSERT_ERROR"}: ${insertError.message}` },
+        { status: 500 }
+      );
     }
 
     // Get signed URL for the uploaded photo
