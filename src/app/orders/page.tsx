@@ -169,7 +169,7 @@ export default function OrdersPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {rentals.map((rental) => {
+          {rentals.map((rental, idx) => {
             const badge = getStatusBadge(rental.status);
             const otherPerson = activeTab === "renter" ? rental.owner : rental.renter;
 
@@ -177,7 +177,8 @@ export default function OrdersPage() {
               <Link
                 key={rental.id}
                 href={`/orders/${rental.id}`}
-                className="block p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition shadow-sm group min-h-[44px] min-w-[44px]"
+                style={{ "--i": Math.min(idx, 11) } as React.CSSProperties}
+                className="block p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition shadow-sm group min-h-[44px] min-w-[44px] rq-slide-up rq-stagger"
               >
                 <div className="flex items-start justify-between gap-3 mb-2.5">
                   <div className="min-w-0 flex-1">

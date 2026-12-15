@@ -136,7 +136,7 @@ export function BottomNav() {
     <>
       {sheetOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] transition-opacity"
+          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] rq-backdrop-fade"
           onClick={() => {
             setSheetOpen(false);
             setDragY(0);
@@ -153,9 +153,9 @@ export function BottomNav() {
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className={`fixed bottom-0 left-0 right-0 z-50 max-w-lg mx-auto bg-white text-slate-900 rounded-t-2xl shadow-2xl border-t border-slate-200 transition-transform duration-200 ease-out ${
+        className={`fixed bottom-0 left-0 right-0 z-50 max-w-lg mx-auto bg-white text-slate-900 rounded-t-2xl shadow-2xl border-t border-slate-200 ${
           sheetOpen
-            ? "translate-y-0 pointer-events-auto"
+            ? "rq-sheet-up pointer-events-auto"
             : "translate-y-full pointer-events-none"
         }`}
         style={{

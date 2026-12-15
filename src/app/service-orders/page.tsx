@@ -92,6 +92,7 @@ export default function ServiceOrdersPage() {
       {
         partnerId: string | null;
         name: string | null;
+        photoUrl?: string | null;
         phone: string | null;
         avgRating: number | null;
         reviewCount: number;
@@ -440,6 +441,7 @@ export default function ServiceOrdersPage() {
           [order.order_id]: {
             partnerId,
             name: contactRow?.partner_name ?? apiPartner?.name ?? null,
+            photoUrl: contactRow?.partner_photo_url ?? null,
             phone: isActive ? (contactRow?.partner_phone ?? null) : null,
             avgRating:
               typeof contactRow?.partner_avg_rating === "number"
@@ -645,7 +647,7 @@ export default function ServiceOrdersPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {orders.map((order) => {
+          {orders.map((order, idx) => {
             const cardError = cardErrors[order.order_id];
             const showCode =
               order.partner_assigned &&
@@ -661,7 +663,8 @@ export default function ServiceOrdersPage() {
             return (
               <div
                 key={order.order_id}
-                className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3 shadow-lg"
+                style={{ "--i": Math.min(idx, 11) } as React.CSSProperties}
+                className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3 shadow-lg rq-slide-up rq-stagger"
               >
                 {/* Header: Kind Badge & Status */}
                 <div className="flex items-center justify-between">
@@ -713,9 +716,22 @@ export default function ServiceOrdersPage() {
                       <div className="mt-2 rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-full bg-brand-teal/10 border border-brand-teal/25 flex items-center justify-center shrink-0">
-                              <User className="w-5 h-5 text-brand-teal" />
-                            </div>
+                            {partnerContacts[order.order_id].photoUrl ? (
+                              <img
+                                src={partnerContacts[order.order_id].photoUrl!}
+                                alt={partnerContacts[order.order_id].name ?? "Partner"}
+                                className="w-10 h-10 rounded-full object-cover border border-brand-teal/25 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 rounded-full bg-brand-teal/15 border border-brand-teal/30 text-brand-teal font-bold text-sm flex items-center justify-center shrink-0">
+                                {(partnerContacts[order.order_id].name ?? "P")
+                                  .split(" ")
+                                  .map((w) => w[0])
+                                  .join("")
+                                  .slice(0, 2)
+                                  .toUpperCase()}
+                              </div>
+                            )}
                             <div className="min-w-0">
                               <p className="text-sm font-bold text-slate-800 truncate">
                                 {partnerContacts[order.order_id].name ?? "Partner"}

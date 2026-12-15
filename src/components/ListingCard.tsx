@@ -36,8 +36,8 @@ export default function ListingCard({
   return (
     <div
       onClick={handleClick}
-      style={{ "--i": index } as CSSProperties}
-      className="rq-stagger cursor-pointer rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col active:scale-[0.98] transition-transform"
+      style={{ "--i": Math.min(index, 11) } as CSSProperties}
+      className="rq-slide-up rq-stagger cursor-pointer rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col active:scale-[0.98] transition-transform"
     >
       <div className="relative w-full aspect-square bg-slate-800">
         {resolvedCoverUrl ? (

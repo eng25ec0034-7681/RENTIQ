@@ -789,3 +789,104 @@ a[role="button"]:active,
     animation: rq-route-fade-in 180ms ease both;
   }
 }
+
+
+/* ==========================================================================
+   Sliding animations & view transitions (prefers-reduced-motion: no-preference)
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  @keyframes rq-slide-up-kf {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes rq-slide-in-right-kf {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes rq-page-enter-kf {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes rq-sheet-up-kf {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes rq-backdrop-fade-kf {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes rq-tab-slide-kf {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .rq-slide-up {
+    animation: rq-slide-up-kf 260ms ease-out both;
+  }
+
+  .rq-slide-in-right {
+    animation: rq-slide-in-right-kf 240ms ease-out both;
+  }
+
+  .rq-stagger {
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+
+  .rq-page-enter {
+    animation: rq-page-enter-kf 200ms ease-out both;
+  }
+
+  .rq-sheet-up {
+    animation: rq-sheet-up-kf 240ms ease-out both;
+  }
+
+  .rq-backdrop-fade {
+    animation: rq-backdrop-fade-kf 240ms ease-out both;
+  }
+
+  .rq-tab-slide {
+    animation: rq-tab-slide-kf 220ms ease-out both;
+  }
+}
