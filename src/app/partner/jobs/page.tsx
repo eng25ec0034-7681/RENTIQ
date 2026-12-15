@@ -377,7 +377,11 @@ export default function PartnerActiveJobsPage() {
         .from("customer_reviews")
         .insert({
           order_id: ratingModalJob.order_id,
-          order_kind: ratingModalJob.kind,
+          order_kind: (["PRINT", "PARCEL", "DELIVERY"].includes(
+            String(ratingModalJob.kind).toUpperCase()
+          )
+            ? String(ratingModalJob.kind).toUpperCase()
+            : "PARCEL") as "PRINT" | "PARCEL" | "DELIVERY",
           partner_id: (await supabase.auth.getUser()).data.user?.id,
           customer_id: ratingModalJob.customer_id,
           rating: ratingValue,
