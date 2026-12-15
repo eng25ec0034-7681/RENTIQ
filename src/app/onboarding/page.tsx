@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, CheckCircle2, Loader2, User } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { SelfieCapture } from "@/components/SelfieCapture";
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -191,33 +191,15 @@ export default function OnboardingPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Profile Photo */}
+          {/* Profile Photo (Selfie-only) */}
           <div className="flex flex-col items-center">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="relative w-24 h-24 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 hover:border-brand-teal flex items-center justify-center overflow-hidden transition-colors group"
-              aria-label="Upload profile photo"
-            >
-              {photoPreview ? (
-                <img
-                  src={photoPreview}
-                  alt="Profile preview"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <User className="w-10 h-10 text-slate-400 group-hover:text-brand-teal transition-colors" />
-              )}
-              <span className="absolute bottom-0 inset-x-0 bg-slate-900/60 text-white py-1 flex items-center justify-center">
-                <Camera className="w-3.5 h-3.5" />
-              </span>
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoChange}
-              className="hidden"
+            <SelfieCapture
+              initialPreview={photoPreview}
+              onCapture={(file, url) => {
+                setError(null);
+                setPhotoFile(file);
+                setPhotoPreview(url);
+              }}
             />
             <span className="text-xs text-slate-500 mt-2">
               Profile photo <span className="text-red-500">*</span>

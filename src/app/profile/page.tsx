@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AvatarLightbox } from "@/components/AvatarLightbox";
+import { SelfieCapture } from "@/components/SelfieCapture";
 import {
   User,
   ShieldCheck,
@@ -35,7 +36,28 @@ const supabase = createClient();
 
 export default function ProfilePage() {
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showSelfieModal, setShowSelfieModal] = useState(false);
+
+  const handleSelfieUpload = async (file: File) => {
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/profile/upload-photo", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok && data.profile_photo_url) {
+        setProfile((prev) =>
+          prev ? { ...prev, profile_photo_url: data.profile_photo_url } : prev
+        );
+        setShowSelfieModal(false);
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<UserRole[]>([]);
@@ -170,7 +192,6 @@ export default function ProfilePage() {
     const validation = validateImageFile(file);
     if (!validation.valid) {
       setError(validation.error || "Invalid image file");
-      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
 
@@ -196,7 +217,6 @@ export default function ProfilePage() {
       setError(msg);
     } finally {
       setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -307,22 +327,33 @@ export default function ProfilePage() {
             )}
           </div>
           <button
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => setShowSelfieModal(true)}
             disabled={uploading}
             className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-brand-teal text-slate-950 flex items-center justify-center shadow hover:scale-110 transition min-h-[44px] min-w-[44px]"
-            title="Upload Photo"
+            title="Take Selfie"
           >
             {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
           </button>
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handlePhotoUpload}
-            accept="image/*"
-            className="hidden"
-            id="profile-photo-input"
-          />
         </div>
+        {showSelfieModal && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl p-6 w-full max-w-xs flex flex-col items-center gap-4 shadow-xl">
+              <h3 className="text-base font-bold text-slate-900">Take a selfie</h3>
+              <SelfieCapture
+                onCapture={(file) => {
+                  handleSelfieUpload(file);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowSelfieModal(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
         <h2 className="text-xl font-bold text-white mb-0.5">{profile?.name || "DSU Member"}</h2>
         <p className="text-xs text-slate-400 mb-3">{userEmail}</p>
 

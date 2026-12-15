@@ -406,6 +406,12 @@ export default function ServiceOrdersPage() {
             })
           : Promise.resolve({ data: null, error: null });
 
+        const cardPromise = isActive
+          ? supabase.rpc("get_partner_card", {
+              p_order_id: order.order_id,
+            })
+          : Promise.resolve({ data: null, error: null });
+
         const jobTable = order.kind === "PRINT" ? "print_jobs" : "parcel_jobs";
         const jobPromise = supabase
           .from(jobTable)
@@ -413,9 +419,10 @@ export default function ServiceOrdersPage() {
           .eq("order_id", order.order_id)
           .maybeSingle();
 
-        const [profileJson, contactRes, jobRes] = await Promise.all([
+        const [profileJson, contactRes, cardRes, jobRes] = await Promise.all([
           profilePromise,
           contactPromise,
+          cardPromise,
           jobPromise,
         ]);
 
@@ -424,6 +431,12 @@ export default function ServiceOrdersPage() {
           !contactRes.error && contactRes.data && contactRes.data[0]
             ? contactRes.data[0]
             : null;
+        const cardRow =
+          !cardRes.error && cardRes.data && Array.isArray(cardRes.data)
+            ? cardRes.data[0]
+            : !cardRes.error && cardRes.data && !Array.isArray(cardRes.data)
+              ? cardRes.data
+              : null;
         const partnerId =
           apiPartner?.partnerId ??
           (typeof (contactRow as { partner_id?: unknown } | null)?.partner_id === "string"
@@ -441,21 +454,25 @@ export default function ServiceOrdersPage() {
           ...prev,
           [order.order_id]: {
             partnerId,
-            name: contactRow?.partner_name ?? apiPartner?.name ?? null,
-            photoUrl: contactRow?.partner_photo_url ?? null,
+            name: cardRow?.name ?? contactRow?.partner_name ?? apiPartner?.name ?? null,
+            photoUrl: cardRow?.photo_url ?? contactRow?.partner_photo_url ?? null,
             phone: isActive ? (contactRow?.partner_phone ?? null) : null,
             avgRating:
-              typeof contactRow?.partner_avg_rating === "number"
-                ? contactRow.partner_avg_rating
-                : typeof apiPartner?.avgRating === "number"
-                  ? apiPartner.avgRating
-                  : null,
+              typeof cardRow?.avg_rating === "number"
+                ? cardRow.avg_rating
+                : typeof contactRow?.partner_avg_rating === "number"
+                  ? contactRow.partner_avg_rating
+                  : typeof apiPartner?.avgRating === "number"
+                    ? apiPartner.avgRating
+                    : null,
             reviewCount:
-              typeof contactRow?.partner_review_count === "number"
-                ? contactRow.partner_review_count
-                : typeof apiPartner?.reviewCount === "number"
-                  ? apiPartner.reviewCount
-                  : 0,
+              typeof cardRow?.review_count === "number"
+                ? cardRow.review_count
+                : typeof contactRow?.partner_review_count === "number"
+                  ? contactRow.partner_review_count
+                  : typeof apiPartner?.reviewCount === "number"
+                    ? apiPartner.reviewCount
+                    : 0,
           },
         }));
       } catch (err) {
@@ -725,11 +742,11 @@ export default function ServiceOrdersPage() {
                                 <img
                                   src={partnerContacts[order.order_id].photoUrl!}
                                   alt={partnerContacts[order.order_id].name ?? "Partner"}
-                                  className="w-10 h-10 rounded-full object-cover border border-brand-teal/25 shrink-0"
+                                  className="w-11 h-11 rounded-full object-cover border border-brand-teal/25 shrink-0"
                                 />
                               </AvatarLightbox>
                             ) : (
-                              <div className="w-10 h-10 rounded-full bg-brand-teal/15 border border-brand-teal/30 text-brand-teal font-bold text-sm flex items-center justify-center shrink-0">
+                              <div className="w-11 h-11 rounded-full bg-brand-teal/15 border border-brand-teal/30 text-brand-teal font-bold text-sm flex items-center justify-center shrink-0">
                                 {(partnerContacts[order.order_id].name ?? "P")
                                   .split(" ")
                                   .map((w) => w[0])
