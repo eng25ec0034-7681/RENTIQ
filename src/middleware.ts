@@ -76,18 +76,6 @@ export async function middleware(request: NextRequest) {
       .maybeSingle();
 
     const isCompleted = profile?.onboarding_completed === true;
-    const isAuthPage =
-      pathname === "/login" ||
-      pathname.startsWith("/login/") ||
-      pathname === "/signup" ||
-      pathname.startsWith("/signup/");
-
-    if (isCompleted && isAuthPage) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = "/";
-      return NextResponse.redirect(redirectUrl);
-    }
-
     const isOnboardingExempt =
       isPublicPath ||
       pathname === "/onboarding" ||

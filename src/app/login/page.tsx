@@ -15,8 +15,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) {
         router.replace("/");
       }
     });
@@ -34,13 +34,13 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        throw new Error(data.error || "Login failed");
+        throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
       }
 
-      router.push("/");
+      router.replace("/");
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "An error occurred during login";
@@ -62,14 +62,6 @@ export default function LoginPage() {
           <p className="text-sm text-brand-teal font-medium mt-1">Rent Smart. Spend Less.</p>
           <p className="text-xs text-slate-400 mt-2">Log in to your DSU account</p>
         </div>
-
-        {/* Error Alert */}
-        {error && (
-          <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
 
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -138,6 +130,11 @@ export default function LoginPage() {
             Students, faculty and staff can all use RENTIT.
           </p>
         </form>
+        {error && (
+          <p role="alert" className="mt-3 text-rose-600 text-xs">
+            {error}
+          </p>
+        )}
 
         {/* Signup Link */}
         <div className="text-center mt-8 text-xs text-slate-400">
