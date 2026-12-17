@@ -639,6 +639,37 @@ h2.text-xs::before,
 .flex.gap-3.overflow-x-auto > a:nth-child(3) > span:first-child { background: #E6F7F1 !important; color: #0F9D6E !important; }
 .flex.gap-3.overflow-x-auto > a:nth-child(4) > span:first-child { background: #F3EEFE !important; color: #7C3AED !important; }
 .flex.gap-3.overflow-x-auto > a:nth-child(5) > span:first-child { background: #E6F4FB !important; color: #0284C7 !important; }
+
+/* ============================================================
+   rq-switch - Original duty switch design
+   ============================================================ */
+.rq-switch {
+  position: relative;
+  display: inline-block;
+  width: 56px;
+  height: 32px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background 200ms ease;
+  flex: 0 0 auto;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+.rq-switch-on { background: #10b981; }
+.rq-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  transition: transform 200ms cubic-bezier(.4,0,.2,1);
+}
+.rq-switch-on .rq-switch-knob { transform: translateX(24px); }
+.rq-switch:disabled { opacity: .6; cursor: not-allowed; }
 .flex.gap-3.overflow-x-auto > a:nth-child(6) > span:first-child { background: #FDECF3 !important; color: #DB2777 !important; }
 .flex.gap-3.overflow-x-auto > a:nth-child(7) > span:first-child { background: #FEF4E6 !important; color: #B45309 !important; }
 

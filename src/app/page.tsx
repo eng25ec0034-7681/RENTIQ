@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Search, Printer, Truck, PlusCircle, KeyRound, BookOpen, Calculator, Trophy, Cpu, FolderGit2, Calendar, PackageCheck } from "lucide-react";
 import { IPhoneInstallBanner } from "@/components/iphone-install-banner";
 import WelcomeGreeting from "@/components/welcome-greeting";
-import { PartnerDutyToggle } from "@/components/PartnerDutyToggle";
+import { DutyPill } from "@/components/DutyPill";
 import { createServerClient } from "@/lib/supabase/server";
 
 export default async function HomePage() {
@@ -53,7 +53,7 @@ export default async function HomePage() {
           </span>
         </div>
         <div className="absolute top-4 right-4">
-          <PartnerDutyToggle variant="header" />
+          <DutyPill variant="header" />
         </div>
 
         <h1 className="text-2xl font-extrabold leading-tight tracking-tight mt-4">

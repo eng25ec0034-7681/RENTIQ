@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer, Star, X } from "lucide-react";
 import Sticker from "@/components/Sticker";
 import { PartnerJobsListSkeleton } from "@/components/Skeleton";
+import { DutyPill } from "@/components/DutyPill";
+import { DutySwitch } from "@/components/DutySwitch";
 import { createClient } from "@/lib/supabase/client";
 import {
   fetchPartnerSchedule,
@@ -778,31 +780,11 @@ export default function PartnerPage() {
             </span>
           </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={profile.is_online}
-            aria-label="On duty"
+          <DutySwitch
+            on={profile.is_online}
+            onChange={handleToggleDuty}
             disabled={toggling}
-            onClick={() => handleToggleDuty()}
-            onKeyDown={(e) => {
-              if (e.key === " " || e.key === "Enter") {
-                e.preventDefault();
-                handleToggleDuty();
-              }
-            }}
-            className={`relative inline-flex items-center justify-center rounded-full transition-colors duration-200 ease-out min-h-[44px] ${
-              profile.is_online ? "bg-emerald-500" : "bg-slate-300"
-            }`}
-            style={{ width: "44px", height: "26px" }}
-          >
-            <span
-              className={`inline-block rounded-full bg-white shadow-md transition-transform duration-200 ease-out ${
-                profile.is_online ? "translate-x-[20px]" : "translate-x-[2px]"
-              }`}
-              style={{ width: "22px", height: "22px" }}
-            />
-          </button>
+          />
         </div>
 
         <Link
