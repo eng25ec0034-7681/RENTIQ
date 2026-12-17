@@ -62,15 +62,28 @@ export async function POST(
       }
 
       const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const filePath = `${rentalId}/${type.toLowerCase()}_${Date.now()}_${i}.${ext}`;
+      const filePath = `${user.id}/evidence-${rentalId}-${Date.now()}-${i}.${ext}`;
+
+      console.log("[Evidence Upload] Before upload:", {
+        fileSize: file.size,
+        filePath,
+        fileType: file.type,
+        rentalId,
+        userId: user.id,
+      });
 
       const buffer = Buffer.from(await file.arrayBuffer());
-      const { error: uploadErr } = await supabase.storage
-        .from("rental-evidence")
+      const { error: uploadErr, data: uploadData } = await supabase.storage
+        .from("job-proofs")
         .upload(filePath, buffer, {
           contentType: file.type,
           upsert: false,
         });
+
+      console.log("[Evidence Upload] After upload:", {
+        uploadError: uploadErr?.message || null,
+        uploadData: uploadData ? { path: uploadData.path, fullPath: uploadData.fullPath } : null,
+      });
 
       if (uploadErr) {
         return NextResponse.json({ error: `Failed to upload photo: ${uploadErr.message}` }, { status: 500 });
@@ -79,7 +92,7 @@ export async function POST(
       photoPaths.push(filePath);
 
       const { data: signedData } = await supabase.storage
-        .from("rental-evidence")
+        .from("job-proofs")
         .createSignedUrl(filePath, 3600);
 
       if (signedData?.signedUrl) {

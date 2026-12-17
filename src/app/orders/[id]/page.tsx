@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { Rental, RentalStatusEvent, RentalEvidence } from "@/types";
 import { OrderTimeline } from "@/components/OrderTimeline";
+import { EvidenceCamera } from "@/components/EvidenceCamera";
 
 export default function OrderDetailPage() {
   const params = useParams();
@@ -43,6 +44,8 @@ export default function OrderDetailPage() {
   const [damageNotes, setDamageNotes] = useState("");
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [showCamera, setShowCamera] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchRentalDetail = async () => {
@@ -108,6 +111,7 @@ export default function OrderDetailPage() {
 
     setUploadingEvidence(true);
     setError(null);
+    setUploadError(null);
 
     try {
       const formData = new FormData();
@@ -116,12 +120,18 @@ export default function OrderDetailPage() {
       if (damageNotes) formData.append("damage_notes", damageNotes);
       evidenceFiles.forEach((file) => formData.append("photos", file));
 
-      const res = await fetch(`/api/rentals/${rental.id}/evidence`, {
+      const uploadPromise = fetch(`/api/rentals/${rental.id}/evidence`, {
         method: "POST",
         body: formData,
       });
 
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Upload timed out, please retry")), 20000)
+      );
+
+      const res = await Promise.race([uploadPromise, timeoutPromise]);
       const data = await res.json();
+
       if (!res.ok) {
         throw new Error(data.error || "Failed to upload evidence");
       }
@@ -134,6 +144,7 @@ export default function OrderDetailPage() {
       await fetchRentalDetail();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to record evidence";
+      setUploadError(msg);
       setError(msg);
     } finally {
       setUploadingEvidence(false);
@@ -667,92 +678,147 @@ export default function OrderDetailPage() {
                 Record {showEvidenceModal === "HANDOVER" ? "Handover" : "Return"} Evidence
               </h3>
               <button
-                onClick={() => setShowEvidenceModal(null)}
+                onClick={() => {
+                  setShowEvidenceModal(null);
+                  setShowCamera(false);
+                  setEvidenceFiles([]);
+                  setUploadError(null);
+                }}
                 className="w-11 h-11 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center min-h-[44px] min-w-[44px]"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleEvidenceSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Photos (Up to 6, max 5MB each)
-                </label>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  ref={fileInputRef}
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files || []);
-                    if (files.length > 6) {
-                      setError("Maximum 6 photos allowed");
-                      return;
-                    }
-                    setEvidenceFiles(files);
-                  }}
-                  className="w-full text-base text-slate-400 file:mr-3 file:py-2.5 file:px-3 file:rounded-xl file:border-0 file:text-base file:font-semibold file:bg-brand-teal file:text-slate-950 hover:file:bg-brand-teal-light min-h-[44px] min-w-[44px]"
-                />
-                {evidenceFiles.length > 0 && (
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    {evidenceFiles.length} photo(s) selected
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Condition Notes
-                </label>
-                <textarea
-                  rows={2}
-                  value={evidenceNotes}
-                  onChange={(e) => setEvidenceNotes(e.target.value)}
-                  placeholder="e.g. Scratches on back cover, screen working perfectly..."
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-base focus:outline-none focus:border-brand-teal min-h-[44px] resize-none"
-                />
-              </div>
-
-              {showEvidenceModal === "RETURN" && (
+            {showCamera ? (
+              <EvidenceCamera
+                onCapture={(file, previewUrl) => {
+                  setEvidenceFiles([file]);
+                  setShowCamera(false);
+                }}
+                onCancel={() => setShowCamera(false)}
+              />
+            ) : (
+              <form onSubmit={handleEvidenceSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-rose-400 uppercase tracking-wider mb-1.5">
-                    Damage Notes (if any)
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Photos (Up to 6, max 5MB each)
+                  </label>
+                  <div className="flex gap-2 mb-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCamera(true)}
+                      className="flex-1 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-brand-teal font-semibold text-xs flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px]"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      Take Photo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex-1 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-semibold text-xs flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px]"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Upload File
+                    </button>
+                  </div>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    ref={fileInputRef}
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      if (files.length > 6) {
+                        setError("Maximum 6 photos allowed");
+                        return;
+                      }
+                      setEvidenceFiles(files);
+                    }}
+                    className="hidden"
+                  />
+                  {evidenceFiles.length > 0 && (
+                    <div className="space-y-1">
+                      <p className="text-[11px] text-slate-400">
+                        {evidenceFiles.length} photo(s) selected
+                      </p>
+                      {evidenceFiles.map((file, idx) => (
+                        <div key={idx} className="flex items-center justify-between text-xs bg-slate-950 p-2 rounded-lg border border-slate-800">
+                          <span className="text-slate-300 truncate max-w-[200px]">{file.name}</span>
+                          <span className={file.size > 400 * 1024 ? "text-amber-400 font-semibold" : "text-emerald-400 font-semibold"}>
+                            {(file.size / 1024).toFixed(1)} KB
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Condition Notes
                   </label>
                   <textarea
                     rows={2}
-                    value={damageNotes}
-                    onChange={(e) => setDamageNotes(e.target.value)}
-                    placeholder="Describe any new damages observed upon return..."
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-base focus:outline-none focus:border-rose-500 min-h-[44px] resize-none"
+                    value={evidenceNotes}
+                    onChange={(e) => setEvidenceNotes(e.target.value)}
+                    placeholder="e.g. Scratches on back cover, screen working perfectly..."
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-base focus:outline-none focus:border-brand-teal min-h-[44px] resize-none"
                   />
                 </div>
-              )}
 
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowEvidenceModal(null)}
-                  className="flex-1 py-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-bold text-xs min-h-[44px] min-w-[44px]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={uploadingEvidence}
-                  className="flex-1 py-3 rounded-xl bg-brand-teal text-slate-950 font-bold text-xs hover:bg-brand-teal-light transition flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] disabled:opacity-50"
-                >
-                  {uploadingEvidence ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    "Upload & Save"
-                  )}
-                </button>
-              </div>
-            </form>
+                {showEvidenceModal === "RETURN" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-rose-400 uppercase tracking-wider mb-1.5">
+                      Damage Notes (if any)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={damageNotes}
+                      onChange={(e) => setDamageNotes(e.target.value)}
+                      placeholder="Describe any new damages observed upon return..."
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-base focus:outline-none focus:border-rose-500 min-h-[44px] resize-none"
+                    />
+                  </div>
+                )}
+
+                {uploadError && (
+                  <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{uploadError}</span>
+                  </div>
+                )}
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowEvidenceModal(null);
+                      setShowCamera(false);
+                      setEvidenceFiles([]);
+                      setUploadError(null);
+                    }}
+                    className="flex-1 py-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-bold text-xs min-h-[44px] min-w-[44px]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={uploadingEvidence || evidenceFiles.length === 0}
+                    className="flex-1 py-3 rounded-xl bg-brand-teal text-slate-950 font-bold text-xs hover:bg-brand-teal-light transition flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] disabled:opacity-50"
+                  >
+                    {uploadingEvidence ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      "Upload & Save"
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
