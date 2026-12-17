@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Clock, MapPin, Building, ShieldCheck, Truck, Package } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, MapPin, Building, ShieldCheck, Truck, Package, Star } from "lucide-react";
 import { createServerClient } from "@/lib/supabase/server";
 import FavoriteButton from "@/components/FavoriteButton";
 import { ListingDetailActions } from "@/components/ListingDetailActions";
@@ -25,6 +25,17 @@ export default async function ListingDetailPage({
     `)
     .eq("id", id)
     .single();
+
+  // Fetch owner rating
+  let ownerRating = null;
+  if (listing?.owner_id) {
+    const { data: ratingData } = await supabase
+      .from("user_ratings")
+      .select("avg_rating, review_count")
+      .eq("user_id", listing.owner_id)
+      .single();
+    ownerRating = ratingData;
+  }
 
   if (error || !listing) {
     notFound();
@@ -185,6 +196,14 @@ export default async function ListingDetailPage({
               <div>
                 <h3 className="text-sm font-bold text-white">{ownerProfile.name}</h3>
                 <p className="text-xs text-slate-400">{ownerProfile.college || "Campus Member"}</p>
+                {ownerRating && ownerRating.review_count > 0 && (
+                  <div className="flex items-center gap-1 mt-0.5">
+                    <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                    <span className="text-xs font-semibold text-slate-300">
+                      {ownerRating.avg_rating} ({ownerRating.review_count} {ownerRating.review_count === 1 ? 'review' : 'reviews'})
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
             {ownerProfile.verification_status === "APPROVED" && (

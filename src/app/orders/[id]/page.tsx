@@ -21,6 +21,8 @@ import {
   DollarSign,
   ChevronRight,
   ExternalLink,
+  Star,
+  X,
 } from "lucide-react";
 import { Rental, RentalStatusEvent, RentalEvidence } from "@/types";
 import { OrderTimeline } from "@/components/OrderTimeline";
@@ -48,6 +50,13 @@ export default function OrderDetailPage() {
   const [showCamera, setShowCamera] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Review state
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [existingReview, setExistingReview] = useState<any>(null);
+
   const fetchRentalDetail = async () => {
     try {
       setLoading(true);
@@ -63,6 +72,29 @@ export default function OrderDetailPage() {
       }
       setRental(data.rental);
       setUserRole(data.userRole);
+
+      // Fetch existing reviews for this rental to check if user has already reviewed
+      if (data.rental?.status === "COMPLETED") {
+        try {
+          const { createClient } = await import("@/lib/supabase/client");
+          const supabase = createClient();
+          const { data: { user } } = await supabase.auth.getUser();
+          
+          if (user) {
+            const { data: reviews } = await supabase
+              .from("rental_reviews")
+              .select("*")
+              .eq("rental_id", rentalId);
+            
+            if (reviews) {
+              const myReview = reviews.find((r: any) => r.reviewee_id !== user.id);
+              setExistingReview(myReview || null);
+            }
+          }
+        } catch {
+          // Ignore review fetch errors
+        }
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error loading rental";
       setError(msg);
@@ -76,6 +108,13 @@ export default function OrderDetailPage() {
       fetchRentalDetail();
     }
   }, [rentalId]);
+
+  // Auto-show review modal when rental is completed and user hasn't reviewed
+  useEffect(() => {
+    if (rental?.status === "COMPLETED" && !existingReview && !showReviewModal) {
+      setShowReviewModal(true);
+    }
+  }, [rental?.status, existingReview]);
 
   const handleTransition = async (to_status: string, payment_status?: string, note?: string) => {
     if (!rental) return;
@@ -165,6 +204,40 @@ export default function OrderDetailPage() {
       }
     } catch {
       router.push("/messages");
+    }
+  };
+
+  const handleReviewSubmit = async () => {
+    if (!rental || reviewRating < 1) return;
+
+    setSubmittingReview(true);
+    setError(null);
+
+    try {
+      const res = await fetch(`/api/rentals/${rental.id}/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rating: reviewRating,
+          comment: reviewComment.trim() || null,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to submit review");
+      }
+
+      setSuccess("Review submitted successfully!");
+      setShowReviewModal(false);
+      setReviewRating(0);
+      setReviewComment("");
+      await fetchRentalDetail();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to submit review";
+      setError(msg);
+    } finally {
+      setSubmittingReview(false);
     }
   };
 
@@ -569,9 +642,20 @@ export default function OrderDetailPage() {
 
         {/* Terminal statuses (COMPLETED, CANCELLED, REJECTED, EXPIRED) */}
         {["COMPLETED", "CANCELLED", "REJECTED", "EXPIRED"].includes(rental.status) && (
-          <p className="text-xs text-slate-400 text-center py-1">
-            This rental order is closed ({rental.status.replace(/_/g, " ")}).
-          </p>
+          <div className="space-y-2">
+            <p className="text-xs text-slate-400 text-center py-1">
+              This rental order is closed ({rental.status.replace(/_/g, " ")}).
+            </p>
+            {rental.status === "COMPLETED" && (
+              <button
+                onClick={() => setShowReviewModal(true)}
+                className="w-full py-2.5 rounded-xl border border-brand-teal/30 bg-brand-teal/10 text-brand-teal font-semibold text-xs flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px]"
+              >
+                <Star className="w-3.5 h-3.5" />
+                Rate this rental
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -819,6 +903,90 @@ export default function OrderDetailPage() {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Review Modal */}
+      {showReviewModal && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm">
+          <div
+            className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+              <h3 className="text-lg font-bold text-white">Rate this rental</h3>
+              <button
+                onClick={() => setShowReviewModal(false)}
+                className="w-11 h-11 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center min-h-[44px] min-w-[44px]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  Your rating
+                </label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      className="p-2 min-h-[44px] min-w-[44px]"
+                    >
+                      <Star
+                        className={`w-8 h-8 ${
+                          star <= reviewRating ? "text-yellow-400 fill-yellow-400" : "text-slate-600"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Comment (optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Share your experience..."
+                  maxLength={300}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-base focus:outline-none focus:border-brand-teal min-h-[44px] resize-none"
+                />
+                <p className="text-[10px] text-slate-500 mt-1">{reviewComment.length}/300</p>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowReviewModal(false)}
+                  className="flex-1 py-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-bold text-xs min-h-[44px] min-w-[44px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReviewSubmit}
+                  disabled={submittingReview || reviewRating < 1}
+                  className="flex-1 py-3 rounded-xl bg-brand-teal text-slate-950 font-bold text-xs hover:bg-brand-teal-light transition flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] disabled:opacity-50"
+                >
+                  {submittingReview ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    "Submit Review"
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

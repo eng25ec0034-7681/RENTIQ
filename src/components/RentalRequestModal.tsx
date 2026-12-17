@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { X, Calendar, Truck, MessageSquare, AlertCircle, Loader2, CheckCircle2 } from "lucide-react";
+import { X, Calendar, Truck, MessageSquare, AlertCircle, Loader2, CheckCircle2, Star, AlertTriangle } from "lucide-react";
 import {
   createRentalSchema,
   calculateRentalAmounts,
   getTodayDateString,
 } from "@/lib/validation/rentalSchema";
 import { pickupNoteSchema } from "@/lib/validation/contactSchema";
+import { createClient } from "@/lib/supabase/client";
 
 interface RentalRequestModalProps {
   isOpen: boolean;
@@ -21,12 +22,22 @@ interface RentalRequestModalProps {
     delivery_available: boolean;
     pickup_available: boolean;
     pickup_zone?: string;
+    owner_id?: string;
   };
   initialStartDate?: string;
   initialEndDate?: string;
+  isOwnerView?: boolean;
+  renterProfile?: {
+    id: string;
+    name: string;
+    avg_rating?: number;
+    review_count?: number;
+    dispute_count?: number;
+    recent_reviews?: Array<{ rating: number; comment: string | null }>;
+  };
 }
 
-export function RentalRequestModal({ isOpen, onClose, listing, initialStartDate, initialEndDate }: RentalRequestModalProps) {
+export function RentalRequestModal({ isOpen, onClose, listing, initialStartDate, initialEndDate, isOwnerView, renterProfile }: RentalRequestModalProps) {
   const router = useRouter();
   const today = getTodayDateString();
 
@@ -123,7 +134,7 @@ export function RentalRequestModal({ isOpen, onClose, listing, initialStartDate,
       >
         <div className="flex items-center justify-between pb-4 border-b border-slate-800">
           <div>
-            <h2 className="text-xl font-bold text-white">Rent This Item</h2>
+            <h2 className="text-xl font-bold text-white">{isOwnerView ? "Rental Request" : "Rent This Item"}</h2>
             <p className="text-xs text-slate-400 truncate max-w-[280px]">{listing.title}</p>
           </div>
           <button
@@ -134,6 +145,54 @@ export function RentalRequestModal({ isOpen, onClose, listing, initialStartDate,
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {/* Renter Profile Card (for owner view) */}
+        {isOwnerView && renterProfile && (
+          <div className={`mt-4 p-4 rounded-2xl border ${
+            (renterProfile.dispute_count || 0) > 0
+              ? "bg-red-500/10 border-red-500/30"
+              : "bg-slate-800 border-slate-700"
+          }`}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold text-white">Renter profile</h3>
+              {renterProfile.review_count === 0 ? (
+                <span className="text-xs text-slate-400">New member</span>
+              ) : (
+                <div className="flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                  <span className="text-xs font-semibold text-white">
+                    {renterProfile.avg_rating?.toFixed(1) || "N/A"} ({renterProfile.review_count} review{renterProfile.review_count !== 1 ? "s" : ""})
+                  </span>
+                </div>
+              )}
+            </div>
+            <p className="text-sm text-slate-300 mb-2">{renterProfile.name}</p>
+            {(renterProfile.dispute_count || 0) > 0 && (
+              <p className="text-xs text-red-400 font-medium">
+                · {renterProfile.dispute_count} past dispute{renterProfile.dispute_count !== 1 ? "s" : ""}
+              </p>
+            )}
+            {renterProfile.recent_reviews && renterProfile.recent_reviews.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-slate-700 space-y-2">
+                {renterProfile.recent_reviews.slice(0, 3).map((review, idx) => (
+                  <div key={idx} className="flex items-start gap-2">
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-3 h-3 ${i < review.rating ? "text-yellow-400 fill-yellow-400" : "text-slate-600"}`}
+                        />
+                      ))}
+                    </div>
+                    {review.comment && (
+                      <p className="text-xs text-slate-400 italic">"{review.comment}"</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {error && (
           <div className="mt-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-start gap-2.5">

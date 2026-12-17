@@ -458,6 +458,13 @@ export default function PartnerPage() {
   // Initial load
   useEffect(() => {
     loadProfile();
+
+    // Poll every 5 seconds to sync with home toggle
+    const interval = setInterval(() => {
+      loadProfile();
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, [loadProfile]);
 
   // Load rating when profile is available
@@ -511,6 +518,7 @@ export default function PartnerPage() {
         setToggleError(error.message || "Failed to update duty status.");
       } else if (data) {
         setProfile((prev) => (prev ? { ...prev, is_online: data.is_online } : null));
+        profileRef.current = data;
       }
     } catch (err: any) {
       setToggleError(err?.message || "Failed to update duty status.");
@@ -518,7 +526,7 @@ export default function PartnerPage() {
       togglingRef.current = false;
       setToggling(false);
     }
-  }, []);
+  }, [supabase]);
 
   // Save schedule handler
   const handleSaveSchedule = useCallback(async () => {

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { User, Mail, Lock, ArrowRight, AlertCircle, Loader2, CheckCircle2, Check } from "lucide-react";
+import { User, Mail, Lock, ArrowRight, AlertCircle, Loader2, CheckCircle2, Check, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
@@ -12,6 +12,8 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -150,7 +152,7 @@ export default function SignupPage() {
             <div className="relative">
               <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-500" />
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 autoComplete="new-password"
                 value={password}
@@ -160,8 +162,16 @@ export default function SignupPage() {
                   setConfirmError(null);
                 }}
                 placeholder="At least 8 characters"
-                className="w-full pl-11 pr-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition min-h-[44px]"
+                className="w-full pl-11 pr-12 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition min-h-[44px]"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 transition min-h-[44px] min-w-[44px] flex items-center justify-center"
+              >
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
             </div>
             {passwordError && (
               <p className="mt-1.5 text-xs text-red-400 flex items-center gap-1.5">
@@ -178,7 +188,7 @@ export default function SignupPage() {
             <div className="relative">
               <Lock className="w-5 h-5 absolute left-3.5 top-3.5 text-slate-500" />
               <input
-                type="password"
+                type={showConfirmPassword ? "text" : "password"}
                 required
                 autoComplete="new-password"
                 value={confirmPassword}
@@ -188,12 +198,20 @@ export default function SignupPage() {
                   setConfirmError(null);
                 }}
                 placeholder="Re-enter your password"
-                className={`w-full pl-11 pr-10 py-3 bg-slate-900 border rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition min-h-[44px] ${
+                className={`w-full pl-11 pr-12 py-3 bg-slate-900 border rounded-xl text-white text-base placeholder-slate-500 focus:outline-none focus:border-brand-teal focus:ring-1 focus:ring-brand-teal transition min-h-[44px] ${
                   passwordsMatch ? "!border-emerald-500" : "border-slate-800"
                 }`}
               />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 transition min-h-[44px] min-w-[44px] flex items-center justify-center"
+              >
+                {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
               {passwordsMatch && (
-                <Check className="w-4 h-4 absolute right-3.5 top-4 text-emerald-400" />
+                <Check className="w-4 h-4 absolute right-12 top-4 text-emerald-400" />
               )}
             </div>
             {confirmError && (

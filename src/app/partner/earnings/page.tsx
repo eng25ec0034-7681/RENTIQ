@@ -20,23 +20,6 @@ export default function PartnerEarningsPage() {
   const [weekRows, setWeekRows] = useState<EarningsRow[]>([]);
   const [showSplash, setShowSplash] = useState(false);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (sessionStorage.getItem("earnings_splash")) return;
-    sessionStorage.setItem("earnings_splash", "1");
-
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (prefersReduced) return;
-
-    setShowSplash(true);
-    const timer = setTimeout(() => {
-      setShowSplash(false);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, []);
-
   const loadEarnings = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -74,6 +57,21 @@ export default function PartnerEarningsPage() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReduced) return;
+
+    setShowSplash(true);
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, 1200);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {

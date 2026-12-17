@@ -22,6 +22,8 @@ export const reportSchema = z.object({
     .string()
     .min(3, { message: "Reason must be at least 3 characters" })
     .max(1000, { message: "Reason cannot exceed 1000 characters" }),
+  order_id: z.string().optional(),
+  order_kind: z.enum(["PRINT", "PARCEL"]).optional(),
 });
 
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;

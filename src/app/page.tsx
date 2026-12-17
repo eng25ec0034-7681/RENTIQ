@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Search, Printer, Truck, PlusCircle, KeyRound, BookOpen, Calculator, Trophy, Cpu, FolderGit2, Calendar, PackageCheck } from "lucide-react";
 import { IPhoneInstallBanner } from "@/components/iphone-install-banner";
 import WelcomeGreeting from "@/components/welcome-greeting";
+import { PartnerDutyToggle } from "@/components/PartnerDutyToggle";
 import { createServerClient } from "@/lib/supabase/server";
 
 export default async function HomePage() {
@@ -41,15 +42,18 @@ export default async function HomePage() {
 
   return (
     <div className="flex-1 flex flex-col pb-6">
-      <section className="rq-hero">
+      <section className="rq-hero relative">
         <div className="flex items-center gap-2">
           <span className="w-6 h-6 rounded-lg bg-white text-[#2563EB] text-[11px] font-extrabold flex items-center justify-center">
             R
           </span>
           <span className="text-sm font-extrabold tracking-tight">RENTIT</span>
-          <span className="ml-auto text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/20">
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/20">
             DSU community
           </span>
+        </div>
+        <div className="absolute top-4 right-4">
+          <PartnerDutyToggle />
         </div>
 
         <h1 className="text-2xl font-extrabold leading-tight tracking-tight mt-4">
