@@ -52,8 +52,8 @@ export default async function HomePage() {
             DSU community
           </span>
         </div>
-        <div className="absolute top-4 right-4 flex items-center gap-2 h-8">
-          <PartnerDutyToggle showLabel={true} variant="header" />
+        <div className="absolute top-4 right-4">
+          <PartnerDutyToggle variant="header" />
         </div>
 
         <h1 className="text-2xl font-extrabold leading-tight tracking-tight mt-4">

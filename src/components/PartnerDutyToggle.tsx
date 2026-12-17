@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Switch } from "./Switch";
 
 interface PartnerProfile {
   user_id: string;
@@ -102,21 +101,39 @@ export function PartnerDutyToggle({ showLabel = false, className = "", variant =
 
   if (!profile) return null;
 
-  // Track colors based on variant
-  const trackClass = variant === "header"
-    ? localChecked
-      ? "bg-emerald-400 ring-1 ring-white/20"
-      : "bg-white/25 ring-1 ring-white/20"
-    : localChecked
-      ? "bg-emerald-500"
-      : "bg-slate-300";
+  // Header variant: compact pill button
+  if (variant === "header") {
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={localChecked}
+        aria-label={localChecked ? "On duty" : "Off duty"}
+        disabled={toggling}
+        onClick={() => handleToggle(!localChecked)}
+        onKeyDown={(e) => {
+          if (e.key === " " || e.key === "Enter") {
+            e.preventDefault();
+            handleToggle(!localChecked);
+          }
+        }}
+        className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors duration-200 active:scale-95 min-h-[44px] ${
+          localChecked
+            ? "bg-emerald-400 text-emerald-950"
+            : "bg-white/15 text-white/90"
+        }`}
+      >
+        <span
+          className={`inline-block w-2 h-2 rounded-full mr-2 ${
+            localChecked ? "bg-emerald-900" : "bg-white/60"
+          }`}
+        />
+        {localChecked ? "On duty" : "Off duty"}
+      </button>
+    );
+  }
 
-  const knobClass = variant === "header"
-    ? localChecked
-      ? "bg-white"
-      : "bg-white/80"
-    : "bg-white";
-
+  // Default variant: switch for partner page
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       {showLabel && (
@@ -137,11 +154,13 @@ export function PartnerDutyToggle({ showLabel = false, className = "", variant =
             handleToggle(!localChecked);
           }
         }}
-        className={`relative inline-flex items-center justify-center rounded-full transition-colors duration-200 ease-out min-h-[44px] ${trackClass}`}
+        className={`relative inline-flex items-center justify-center rounded-full transition-colors duration-200 ease-out min-h-[44px] ${
+          localChecked ? "bg-emerald-500" : "bg-slate-300"
+        }`}
         style={{ width: "44px", height: "26px" }}
       >
         <span
-          className={`inline-block rounded-full transition-transform duration-200 ease-out ${knobClass} ${
+          className={`inline-block rounded-full bg-white shadow-md transition-transform duration-200 ease-out ${
             localChecked ? "translate-x-[20px]" : "translate-x-[2px]"
           }`}
           style={{ width: "22px", height: "22px" }}
