@@ -2,14 +2,21 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Switch } from "./Switch";
 
 interface PartnerProfile {
   user_id: string;
   is_online: boolean;
 }
 
-export function PartnerDutyToggle() {
+interface PartnerDutyToggleProps {
+  showLabel?: boolean;
+  className?: string;
+}
+
+export function PartnerDutyToggle({ showLabel = false, className = "" }: PartnerDutyToggleProps) {
   const [profile, setProfile] = useState<PartnerProfile | null>(null);
+  const [localChecked, setLocalChecked] = useState(false);
   const [toggling, setToggling] = useState(false);
   const profileRef = useRef<PartnerProfile | null>(null);
   const togglingRef = useRef(false);
@@ -22,6 +29,7 @@ export function PartnerDutyToggle() {
 
     if (!user) {
       setProfile(null);
+      setLocalChecked(false);
       return;
     }
 
@@ -34,9 +42,11 @@ export function PartnerDutyToggle() {
     if (!error && data) {
       setProfile(data);
       profileRef.current = data;
+      setLocalChecked(data.is_online);
     } else {
       setProfile(null);
       profileRef.current = null;
+      setLocalChecked(false);
     }
   }, [supabase]);
 
@@ -51,29 +61,37 @@ export function PartnerDutyToggle() {
     return () => clearInterval(interval);
   }, [loadProfile]);
 
-  const handleToggle = useCallback(async () => {
+  const handleToggle = useCallback(async (checked: boolean) => {
     const currentProfile = profileRef.current;
     if (!currentProfile || togglingRef.current) return;
 
-    const nextOnline = !currentProfile.is_online;
+    // Optimistic update
+    setLocalChecked(checked);
     togglingRef.current = true;
     setToggling(true);
 
     try {
       const { data, error } = await supabase
         .from("partner_profiles")
-        .update({ is_online: nextOnline })
+        .update({ is_online: checked })
         .eq("user_id", currentProfile.user_id)
         .select()
         .single();
 
       if (error) {
+        // Revert on error
+        setLocalChecked(currentProfile.is_online);
         console.error("Failed to toggle duty:", error);
       } else if (data) {
         setProfile(data);
         profileRef.current = data;
+        setLocalChecked(data.is_online);
       }
     } catch (err) {
+      // Revert on error
+      if (profileRef.current) {
+        setLocalChecked(profileRef.current.is_online);
+      }
       console.error("Failed to toggle duty:", err);
     } finally {
       togglingRef.current = false;
@@ -84,23 +102,16 @@ export function PartnerDutyToggle() {
   if (!profile) return null;
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={profile.is_online}
-      aria-label="On duty"
-      onClick={handleToggle}
-      disabled={toggling}
-      className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 backdrop-blur border border-slate-700 min-h-[44px] min-w-[44px] transition hover:bg-slate-800 disabled:opacity-50"
-    >
-      <span
-        className={`w-2 h-2 rounded-full ${
-          profile.is_online ? "bg-emerald-400" : "bg-slate-500"
-        }`}
+    <div className={`flex items-center gap-2 ${className}`}>
+      {showLabel && (
+        <span className="text-xs font-semibold text-slate-300">On duty</span>
+      )}
+      <Switch
+        checked={localChecked}
+        onCheckedChange={handleToggle}
+        disabled={toggling}
+        aria-label="On duty"
       />
-      <span className="text-xs font-semibold text-slate-300">
-        {profile.is_online ? "On duty" : "Off duty"}
-      </span>
-    </button>
+    </div>
   );
 }

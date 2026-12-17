@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer, Star, X } from "lucide-react";
 import Sticker from "@/components/Sticker";
 import { PartnerJobsListSkeleton } from "@/components/Skeleton";
+import { Switch } from "@/components/Switch";
 import { createClient } from "@/lib/supabase/client";
 import {
   fetchPartnerSchedule,
@@ -778,17 +779,12 @@ export default function PartnerPage() {
             </span>
           </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={profile.is_online}
-            aria-label="On duty"
-            onClick={handleToggleDuty}
+          <Switch
+            checked={profile.is_online}
+            onCheckedChange={handleToggleDuty}
             disabled={toggling}
-            className={`rq-switch ${profile.is_online ? "rq-switch-on" : ""}`}
-          >
-            <span className="rq-switch-knob" />
-          </button>
+            aria-label="On duty"
+          />
         </div>
 
         <Link
