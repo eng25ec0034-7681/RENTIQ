@@ -12,9 +12,10 @@ interface PartnerProfile {
 interface PartnerDutyToggleProps {
   showLabel?: boolean;
   className?: string;
+  variant?: "default" | "header";
 }
 
-export function PartnerDutyToggle({ showLabel = false, className = "" }: PartnerDutyToggleProps) {
+export function PartnerDutyToggle({ showLabel = false, className = "", variant = "default" }: PartnerDutyToggleProps) {
   const [profile, setProfile] = useState<PartnerProfile | null>(null);
   const [localChecked, setLocalChecked] = useState(false);
   const [toggling, setToggling] = useState(false);
@@ -101,17 +102,51 @@ export function PartnerDutyToggle({ showLabel = false, className = "" }: Partner
 
   if (!profile) return null;
 
+  // Track colors based on variant
+  const trackClass = variant === "header"
+    ? localChecked
+      ? "bg-emerald-400 ring-1 ring-white/20"
+      : "bg-white/25 ring-1 ring-white/20"
+    : localChecked
+      ? "bg-emerald-500"
+      : "bg-slate-300";
+
+  const knobClass = variant === "header"
+    ? localChecked
+      ? "bg-white"
+      : "bg-white/80"
+    : "bg-white";
+
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       {showLabel && (
-        <span className="text-xs font-semibold text-slate-300">On duty</span>
+        <span className="text-[11px] font-semibold text-white/90">
+          {localChecked ? "On duty" : "Off duty"}
+        </span>
       )}
-      <Switch
-        checked={localChecked}
-        onCheckedChange={handleToggle}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={localChecked}
+        aria-label={localChecked ? "On duty" : "Off duty"}
         disabled={toggling}
-        aria-label="On duty"
-      />
+        onClick={() => handleToggle(!localChecked)}
+        onKeyDown={(e) => {
+          if (e.key === " " || e.key === "Enter") {
+            e.preventDefault();
+            handleToggle(!localChecked);
+          }
+        }}
+        className={`relative inline-flex items-center justify-center rounded-full transition-colors duration-200 ease-out min-h-[44px] ${trackClass}`}
+        style={{ width: "44px", height: "26px" }}
+      >
+        <span
+          className={`inline-block rounded-full transition-transform duration-200 ease-out ${knobClass} ${
+            localChecked ? "translate-x-[20px]" : "translate-x-[2px]"
+          }`}
+          style={{ width: "22px", height: "22px" }}
+        />
+      </button>
     </div>
   );
 }

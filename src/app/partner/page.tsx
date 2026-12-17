@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer, Star, X } from "lucide-react";
 import Sticker from "@/components/Sticker";
 import { PartnerJobsListSkeleton } from "@/components/Skeleton";
-import { Switch } from "@/components/Switch";
 import { createClient } from "@/lib/supabase/client";
 import {
   fetchPartnerSchedule,
@@ -498,11 +497,11 @@ export default function PartnerPage() {
   }, [profile, loadOffers]);
 
   // Duty toggle change handler
-  const handleToggleDuty = useCallback(async () => {
+  const handleToggleDuty = useCallback(async (checked?: boolean) => {
     const currentProfile = profileRef.current;
     if (!currentProfile || togglingRef.current) return;
 
-    const nextOnline = !currentProfile.is_online;
+    const nextOnline = checked !== undefined ? checked : !currentProfile.is_online;
     togglingRef.current = true;
     setToggling(true);
     setToggleError(null);
@@ -779,12 +778,31 @@ export default function PartnerPage() {
             </span>
           </div>
 
-          <Switch
-            checked={profile.is_online}
-            onCheckedChange={handleToggleDuty}
-            disabled={toggling}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={profile.is_online}
             aria-label="On duty"
-          />
+            disabled={toggling}
+            onClick={() => handleToggleDuty()}
+            onKeyDown={(e) => {
+              if (e.key === " " || e.key === "Enter") {
+                e.preventDefault();
+                handleToggleDuty();
+              }
+            }}
+            className={`relative inline-flex items-center justify-center rounded-full transition-colors duration-200 ease-out min-h-[44px] ${
+              profile.is_online ? "bg-emerald-500" : "bg-slate-300"
+            }`}
+            style={{ width: "44px", height: "26px" }}
+          >
+            <span
+              className={`inline-block rounded-full bg-white shadow-md transition-transform duration-200 ease-out ${
+                profile.is_online ? "translate-x-[20px]" : "translate-x-[2px]"
+              }`}
+              style={{ width: "22px", height: "22px" }}
+            />
+          </button>
         </div>
 
         <Link
