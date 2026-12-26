@@ -97,16 +97,10 @@ export default function RequestsPage() {
       }
       setUserId(user.id);
 
-      const [reqRes, offersRes, listingsRes] = await Promise.all([
+      const [reqRes, listingsRes] = await Promise.all([
         supabase
           .from("rental_requests")
-          .select("*, poster:profiles!rental_requests_user_id_fkey(name, profile_photo_url)")
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("request_offers")
-          .select(
-            "*, owner:profiles!request_offers_owner_id_fkey(name, profile_photo_url), listing:listings(id, title, images)"
-          )
+          .select("*")
           .order("created_at", { ascending: false }),
         supabase
           .from("listings")
@@ -115,23 +109,105 @@ export default function RequestsPage() {
           .eq("is_available", true),
       ]);
 
+      const fetchedRequests = (reqRes.data as RentalRequest[]) || [];
       if (reqRes.error) {
         setError(reqRes.error.message);
       } else {
-        setRequests((reqRes.data as RentalRequest[]) || []);
-      }
-
-      if (!offersRes.error && offersRes.data) {
-        const grouped: Record<string, RequestOffer[]> = {};
-        for (const offer of offersRes.data as RequestOffer[]) {
-          if (!grouped[offer.request_id]) grouped[offer.request_id] = [];
-          grouped[offer.request_id].push(offer);
-        }
-        setOffersByRequest(grouped);
+        setRequests(fetchedRequests);
       }
 
       if (!listingsRes.error && listingsRes.data) {
         setMyListings(listingsRes.data as MyListing[]);
+      }
+
+      const requestIds = fetchedRequests.map((r) => r.id);
+      if (requestIds.length > 0) {
+        const offersRes = await supabase
+          .from("request_offers")
+          .select(
+            "id, request_id, owner_id, price_per_day, message, status, listing_id, created_at"
+          )
+          .in("request_id", requestIds)
+          .order("created_at", { ascending: false });
+
+        if (offersRes.error) {
+          console.error("Failed to load offers:", offersRes.error);
+          setError("Could not load offers");
+        } else if (offersRes.data) {
+          const rawOffers = offersRes.data as RequestOffer[];
+          const ownerIds = Array.from(
+            new Set(rawOffers.map((o) => o.owner_id).filter(Boolean))
+          );
+          const listingIds = Array.from(
+            new Set(
+              rawOffers
+                .map((o) => o.listing_id)
+                .filter((id): id is string => Boolean(id))
+            )
+          );
+
+          const [ownersRes, linkedListingsRes] = await Promise.all([
+            ownerIds.length > 0
+              ? supabase
+                  .from("profiles")
+                  .select("id, name, profile_photo_url")
+                  .in("id", ownerIds)
+              : Promise.resolve({ data: [], error: null }),
+            listingIds.length > 0
+              ? supabase
+                  .from("listings")
+                  .select("id, title, images")
+                  .in("id", listingIds)
+              : Promise.resolve({ data: [], error: null }),
+          ]);
+
+          const ownerMap = new Map<
+            string,
+            { name: string | null; profile_photo_url: string | null }
+          >();
+          if (ownersRes.data) {
+            for (const p of ownersRes.data as {
+              id: string;
+              name: string | null;
+              profile_photo_url: string | null;
+            }[]) {
+              ownerMap.set(p.id, {
+                name: p.name,
+                profile_photo_url: p.profile_photo_url,
+              });
+            }
+          }
+
+          const listingMap = new Map<
+            string,
+            { id: string; title: string; images: string[] | null }
+          >();
+          if (linkedListingsRes.data) {
+            for (const l of linkedListingsRes.data as {
+              id: string;
+              title: string;
+              images: string[] | null;
+            }[]) {
+              listingMap.set(l.id, l);
+            }
+          }
+
+          const grouped: Record<string, RequestOffer[]> = {};
+          for (const offer of rawOffers) {
+            const enriched: RequestOffer = {
+              ...offer,
+              owner: ownerMap.get(offer.owner_id) ?? null,
+              listing: offer.listing_id
+                ? listingMap.get(offer.listing_id) ?? null
+                : null,
+            };
+            if (!grouped[offer.request_id]) grouped[offer.request_id] = [];
+            grouped[offer.request_id].push(enriched);
+          }
+          setOffersByRequest(grouped);
+        }
+      } else {
+        setOffersByRequest({});
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load requests.");
