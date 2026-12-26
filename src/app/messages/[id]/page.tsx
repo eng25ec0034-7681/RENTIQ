@@ -24,6 +24,7 @@ export default function ChatRoomPage() {
   const convId = params.id as string;
   const router = useRouter();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const activeConvIdRef = useRef<string>(convId);
 
   const [conversation, setConversation] = useState<any | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -45,10 +46,10 @@ export default function ChatRoomPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const fetchChat = async () => {
+  const fetchChat = async (targetConvId: string) => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/conversations/${convId}`);
+      const res = await fetch(`/api/conversations/${targetConvId}`);
       if (res.status === 401) {
         router.push("/login");
         return;
@@ -57,22 +58,30 @@ export default function ChatRoomPage() {
       if (!res.ok) {
         throw new Error(data.error || "Failed to load chat");
       }
+      if (activeConvIdRef.current !== targetConvId) return;
       setConversation(data.conversation);
       setMessages(data.conversation.messages || []);
       setCurrentUserId(data.current_user_id);
       setIsBlocked(data.conversation.is_blocked || false);
     } catch (err: unknown) {
+      if (activeConvIdRef.current !== targetConvId) return;
       const msg = err instanceof Error ? err.message : "Error loading chat";
       setError(msg);
     } finally {
-      setLoading(false);
-      setTimeout(scrollToBottom, 100);
+      if (activeConvIdRef.current === targetConvId) {
+        setLoading(false);
+        setTimeout(scrollToBottom, 100);
+      }
     }
   };
 
   useEffect(() => {
+    activeConvIdRef.current = convId;
+    setMessages([]);
+    setConversation(null);
+    setError(null);
     if (convId) {
-      fetchChat();
+      fetchChat(convId);
     }
   }, [convId]);
 
@@ -93,9 +102,10 @@ export default function ChatRoomPage() {
         },
         (payload: any) => {
           const newMsg = payload.new as Message;
+          if (newMsg.conversation_id !== activeConvIdRef.current) return;
           setMessages((prev) => {
-            // Check if already in messages (e.g. from optimistic update)
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
+            const existingIds = new Set(prev.map((m) => m.id));
+            if (existingIds.has(newMsg.id)) return prev;
             return [...prev, newMsg];
           });
           setTimeout(scrollToBottom, 50);
@@ -105,6 +115,7 @@ export default function ChatRoomPage() {
 
     return () => {
       supabase.removeChannel(channel);
+      setMessages([]);
     };
   }, [convId]);
 
@@ -144,10 +155,14 @@ export default function ChatRoomPage() {
         throw new Error(data.error || "Failed to send message");
       }
 
-      // Replace optimistic message with confirmed message
-      setMessages((prev) =>
-        prev.map((m) => (m.id === tempId ? data.message : m))
-      );
+      // Replace optimistic message with confirmed message (deduplicating if realtime beat us)
+      setMessages((prev) => {
+        const alreadyHasServerRow = prev.some((m) => m.id === data.message.id);
+        if (alreadyHasServerRow) {
+          return prev.filter((m) => m.id !== tempId);
+        }
+        return prev.map((m) => (m.id === tempId ? data.message : m));
+      });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error sending";
       setError(msg);

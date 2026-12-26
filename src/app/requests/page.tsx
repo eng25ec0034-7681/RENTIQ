@@ -354,21 +354,31 @@ export default function RequestsPage() {
   };
 
   const handleWithdrawOffer = async (offerId: string) => {
-    if (!userId) return;
     setActionBusyId(offerId);
     setError(null);
     try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error("You must be signed in to withdraw an offer.");
+      }
+
       const { data, error: updError } = await supabase
         .from("request_offers")
         .update({ status: "WITHDRAWN" })
         .eq("id", offerId)
-        .eq("owner_id", userId)
+        .eq("owner_id", user.id)
         .select()
         .single();
 
-      if (updError || !data) {
-        console.error("Failed to withdraw offer:", updError);
-        throw new Error(updError?.message || "Could not withdraw offer.");
+      console.log({ data, error: updError });
+
+      if (updError) {
+        throw new Error(updError.message);
+      }
+      if (!data) {
+        throw new Error("Withdraw failed: update policy did not match this offer.");
       }
 
       setOffersByRequest((prev) => {
