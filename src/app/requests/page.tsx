@@ -166,17 +166,26 @@ export default function RequestsPage() {
     try {
       const { error: insertError } = await supabase
         .from("request_offers")
-        .insert({
-          request_id: activeRequest.id,
-          owner_id: userId,
-          listing_id: selectedListingId || null,
-          price_per_day: numericPrice,
-          message: offerMessage.trim() || null,
-          status: "PENDING",
-        });
+        .upsert(
+          {
+            request_id: activeRequest.id,
+            owner_id: userId,
+            listing_id: selectedListingId || null,
+            price_per_day: numericPrice,
+            message: offerMessage.trim() || null,
+            status: "PENDING",
+          },
+          { onConflict: "request_id,owner_id" }
+        );
 
       if (insertError) {
-        throw new Error(insertError.message);
+        const msg =
+          insertError.code === "23505" ||
+          insertError.message?.toLowerCase().includes("duplicate") ||
+          insertError.message?.toLowerCase().includes("unique")
+            ? "You have already sent an offer for this request."
+            : "Could not send your offer. Please try again.";
+        throw new Error(msg);
       }
 
       // Notify the poster via existing notifications table

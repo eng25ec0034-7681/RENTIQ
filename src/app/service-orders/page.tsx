@@ -673,8 +673,9 @@ export default function ServiceOrdersPage() {
               order.job_status !== "CANCELLED" &&
               order.job_status !== "NO_PARTNER_FOUND";
             const canCancel =
-              order.job_status === "SEARCHING_PARTNER" ||
-              order.job_status === null;
+              order.job_status !== "COMPLETED" &&
+              order.job_status !== "CANCELLED" &&
+              order.job_status !== "NO_PARTNER_FOUND";
             const isCancelling = !!cancellingIds[order.order_id];
             const isConfirming = !!confirmingIds[order.order_id];
 

@@ -7,6 +7,7 @@ import {
   RefreshCw,
   AlertCircle,
   MapPin,
+  Flag,
   Package,
   Printer,
   ExternalLink,
@@ -516,6 +517,28 @@ export default function PartnerActiveJobsPage() {
                     {formatStatusPlainWords(job.job_status, job.kind)}
                   </span>
                 </div>
+
+                {/* Pickup & Drop Point Badge Row */}
+                <div className="flex items-center gap-3 text-[11px] text-slate-500 min-w-0">
+                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                    <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">{job.pickup_zone || "Campus pickup"}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                    <Flag className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                    <span className="truncate">
+                      {job.kind === "PRINT"
+                        ? "Print pickup"
+                        : job.drop_point || "Campus drop"}
+                    </span>
+                  </span>
+                </div>
+
+                {job.job_status === "CANCELLED" && (job as { cancel_reason?: string | null }).cancel_reason && (
+                  <div className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-md px-2.5 py-1.5">
+                    Cancelled: {(job as { cancel_reason?: string | null }).cancel_reason}
+                  </div>
+                )}
 
                 {/* Details */}
                 <div className="flex flex-col gap-2 pt-1 text-base">

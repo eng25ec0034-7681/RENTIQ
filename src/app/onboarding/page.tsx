@@ -161,10 +161,14 @@ export default function OnboardingPage() {
 
       router.replace("/");
       router.refresh();
+      if (typeof window !== "undefined") {
+        window.location.replace("/");
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong. Try again."
       );
+    } finally {
       setSubmitting(false);
     }
   };
