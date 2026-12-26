@@ -10,8 +10,27 @@ import {
   User,
   Trash2,
   Package,
+  Phone,
+  MessageCircle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+
+function formatTimeAgo(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+function formatWaUrl(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${normalized}`;
+}
 
 interface RentalRequest {
   id: string;
@@ -39,6 +58,8 @@ interface RequestOffer {
     name: string | null;
     profile_photo_url: string | null;
     avg_rating?: number | null;
+    review_count?: number | null;
+    phone?: string | null;
   } | null;
   listing?: {
     id: string;
@@ -83,6 +104,11 @@ export default function RequestsPage() {
   const [newDescription, setNewDescription] = useState("");
   const [newNeededUntil, setNewNeededUntil] = useState("");
   const [creatingRequest, setCreatingRequest] = useState(false);
+
+  // Delete request confirm dialog
+  const [confirmDeleteRequest, setConfirmDeleteRequest] =
+    useState<RentalRequest | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -205,6 +231,51 @@ export default function RequestsPage() {
             grouped[offer.request_id].push(enriched);
           }
           setOffersByRequest(grouped);
+        }
+
+        // For the signed-in user's own requests, fetch full offer cards via RPC
+        const myRequests = fetchedRequests.filter((r) => r.user_id === user.id);
+        if (myRequests.length > 0) {
+          const rpcResults = await Promise.all(
+            myRequests.map((r) =>
+              supabase.rpc("get_my_request_offers", { p_request_id: r.id })
+            )
+          );
+          setOffersByRequest((prev) => {
+            const next = { ...prev };
+            myRequests.forEach((r, idx) => {
+              const res = rpcResults[idx];
+              if (!res.error && Array.isArray(res.data)) {
+                next[r.id] = (res.data as any[]).map((row) => ({
+                  id: row.id ?? row.offer_id,
+                  request_id: r.id,
+                  owner_id: row.owner_id,
+                  listing_id: row.listing_id ?? null,
+                  price_per_day: Number(row.price_per_day),
+                  message: row.message ?? null,
+                  status: row.status,
+                  created_at: row.created_at,
+                  owner: {
+                    name: row.owner_name ?? row.name ?? null,
+                    profile_photo_url:
+                      row.owner_photo_url ?? row.profile_photo_url ?? null,
+                    avg_rating:
+                      typeof row.avg_rating === "number" ? row.avg_rating : null,
+                    review_count:
+                      typeof row.review_count === "number"
+                        ? row.review_count
+                        : 0,
+                    phone:
+                      row.status === "PENDING" || row.status === "ACCEPTED"
+                        ? (row.owner_phone ?? row.phone ?? null)
+                        : null,
+                  },
+                  listing: null,
+                }));
+              }
+            });
+            return next;
+          });
         }
       } else {
         setOffersByRequest({});
@@ -378,6 +449,31 @@ export default function RequestsPage() {
     }
   };
 
+  const handleDeleteRequest = async (requestId: string) => {
+    if (!userId) return;
+    setDeletingId(requestId);
+    setError(null);
+    try {
+      const { error: delError } = await supabase
+        .from("rental_requests")
+        .delete()
+        .eq("id", requestId)
+        .eq("user_id", userId);
+
+      if (delError) throw new Error(delError.message);
+
+      setRequests((prev) => prev.filter((r) => r.id !== requestId));
+      setConfirmDeleteRequest(null);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to remove request."
+      );
+      setConfirmDeleteRequest(null);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const handleAcceptOffer = async (offer: RequestOffer) => {
     setActionBusyId(offer.id);
     setError(null);
@@ -501,6 +597,17 @@ export default function RequestsPage() {
                     >
                       {req.status}
                     </span>
+                    {isPoster && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteRequest(req)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-rose-600 hover:bg-rose-50 transition-colors"
+                        aria-label="Remove request"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Remove
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -547,6 +654,29 @@ export default function RequestsPage() {
                   </div>
                 )}
 
+                {isPoster && isOpen && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleUpdateRequestStatus(req.id, "FULFILLED")
+                      }
+                      disabled={actionBusyId === req.id}
+                      className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 disabled:opacity-50"
+                    >
+                      Mark as fulfilled
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateRequestStatus(req.id, "CLOSED")}
+                      disabled={actionBusyId === req.id}
+                      className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200 disabled:opacity-50"
+                    >
+                      Close
+                    </button>
+                  </div>
+                )}
+
                 {/* Poster's offers list */}
                 {isPoster && offers.length > 0 && (
                   <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
@@ -582,8 +712,16 @@ export default function RequestsPage() {
                                   <p className="text-[11px] text-amber-600 flex items-center gap-0.5">
                                     <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                                     {offer.owner.avg_rating.toFixed(1)}
+                                    {typeof offer.owner.review_count === "number" && (
+                                      <span className="text-slate-500 ml-0.5">
+                                        ({offer.owner.review_count})
+                                      </span>
+                                    )}
                                   </p>
                                 )}
+                                <p className="text-[10px] text-slate-400">
+                                  {formatTimeAgo(offer.created_at)}
+                                </p>
                               </div>
                             </div>
 
@@ -610,6 +748,28 @@ export default function RequestsPage() {
                               {offer.message}
                             </p>
                           )}
+
+                          {(isPending || offer.status === "ACCEPTED") &&
+                            offer.owner?.phone && (
+                              <div className="flex items-center gap-2">
+                                <a
+                                  href={`tel:${offer.owner.phone}`}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-brand-teal/15 border border-brand-teal/30 text-brand-teal text-xs font-semibold hover:bg-brand-teal/25"
+                                >
+                                  <Phone className="w-3.5 h-3.5" />
+                                  Call
+                                </a>
+                                <a
+                                  href={formatWaUrl(offer.owner.phone)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 text-xs font-semibold hover:bg-emerald-500/25"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                  WhatsApp
+                                </a>
+                              </div>
+                            )}
 
                           {isPending && isOpen ? (
                             <div className="flex items-center gap-2">
@@ -849,6 +1009,44 @@ export default function RequestsPage() {
                 )}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+      {confirmDeleteRequest && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4"
+          onClick={() => setConfirmDeleteRequest(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm bg-white rounded-2xl p-5 shadow-xl border border-slate-200 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-sm font-semibold text-slate-900">
+              {(offersByRequest[confirmDeleteRequest.id] || []).some(
+                (o) => o.status === "ACCEPTED"
+              )
+                ? "This request is already accepted. Remove it anyway?"
+                : "Remove this request? Any offers on it will be deleted."}
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteRequest(null)}
+                className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteRequest(confirmDeleteRequest.id)}
+                disabled={deletingId === confirmDeleteRequest.id}
+                className="px-3.5 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 disabled:opacity-50"
+              >
+                {deletingId === confirmDeleteRequest.id ? "Removing..." : "Remove"}
+              </button>
+            </div>
           </div>
         </div>
       )}
