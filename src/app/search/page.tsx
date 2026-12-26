@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import Sticker from "@/components/Sticker";
 import ListingCard from "@/components/ListingCard";
+import { getOutOfStockListingIds } from "@/lib/listings/availability";
 import { ListingGridSkeleton } from "@/components/Skeleton";
 import { createClient } from "@/lib/supabase/client";
 import { listingCategories, listingConditions } from "@/lib/validation/listingSchema";
@@ -52,6 +53,7 @@ function SearchInner() {
   const [showFilters, setShowFilters] = useState(false);
 
   const [results, setResults] = useState<Listing[]>([]);
+  const [outOfStockIds, setOutOfStockIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,6 +83,7 @@ function SearchInner() {
         .from("listings")
         .select("*, listing_photos(storage_path, position)")
         .eq("status", "ACTIVE")
+        .is("removed_at", null)
         .limit(40);
 
       const safe = sanitize(debounced);
@@ -107,8 +110,17 @@ function SearchInner() {
       if (queryError) {
         setError(queryError.message || "Search failed. Try again.");
         setResults([]);
+        setOutOfStockIds(new Set());
       } else {
-        setResults((data ?? []) as unknown as Listing[]);
+        const rows = (data ?? []) as unknown as Listing[];
+        setResults(rows);
+        const oos = await getOutOfStockListingIds(
+          supabase,
+          rows.map((r) => r.id)
+        );
+        if (id === requestId.current) {
+          setOutOfStockIds(oos);
+        }
       }
     } catch (err: any) {
       if (id !== requestId.current) return;
@@ -321,7 +333,12 @@ function SearchInner() {
       ) : (
         <div className="grid grid-cols-2 gap-2.5">
           {results.map((listing, i) => (
-            <ListingCard key={listing.id} listing={listing} index={i} />
+            <ListingCard
+              key={listing.id}
+              listing={listing}
+              index={i}
+              outOfStock={outOfStockIds.has(listing.id)}
+            />
           ))}
         </div>
       )}

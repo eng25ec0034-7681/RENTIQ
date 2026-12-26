@@ -76,10 +76,10 @@ const sheetActions = [
     description: "talk to your partner",
   },
   {
-    href: "/favorites",
-    icon: Heart,
-    label: "Favourites",
-    description: "saved for later",
+    href: "/requests",
+    icon: MessageCircle,
+    label: "Requests",
+    description: "ask campus for an item",
   },
 ];
 

@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import ListingCard from "@/components/ListingCard";
 import Sticker from "@/components/Sticker";
 import { createServerClient } from "@/lib/supabase/server";
+import { getOutOfStockListingIds } from "@/lib/listings/availability";
 
 const SORTS = [
   { key: "newest", label: "Newest" },
@@ -23,6 +24,7 @@ export default async function RentPage({
     .from("listings")
     .select("*, listing_photos(storage_path, position)")
     .eq("status", "ACTIVE")
+    .is("removed_at", null)
     .limit(40);
 
   query =
@@ -33,6 +35,10 @@ export default async function RentPage({
       : query.order("created_at", { ascending: false });
 
   const { data: listings } = await query;
+  const outOfStockIds = await getOutOfStockListingIds(
+    supabase,
+    (listings ?? []).map((l: { id: string }) => l.id)
+  );
 
   return (
     <div className="flex-1 flex flex-col px-4 py-6 max-w-3xl mx-auto w-full">
@@ -70,7 +76,12 @@ export default async function RentPage({
       {listings && listings.length > 0 ? (
         <div className="grid grid-cols-2 gap-2.5">
           {listings.map((l: any, i: number) => (
-            <ListingCard key={l.id} listing={l} index={i} />
+            <ListingCard
+              key={l.id}
+              listing={l}
+              index={i}
+              outOfStock={outOfStockIds.has(l.id)}
+            />
           ))}
         </div>
       ) : (

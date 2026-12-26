@@ -9,9 +9,11 @@ import FavoriteButton from "@/components/FavoriteButton";
 export default function ListingCard({
   listing,
   index = 0,
+  outOfStock = false,
 }: {
   listing: Listing;
   index?: number;
+  outOfStock?: boolean;
 }) {
   const router = useRouter();
 
@@ -37,7 +39,9 @@ export default function ListingCard({
     <div
       onClick={handleClick}
       style={{ "--i": Math.min(index, 11) } as CSSProperties}
-      className="rq-slide-up rq-stagger cursor-pointer rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col active:scale-[0.98] transition-transform"
+      className={`rq-slide-up rq-stagger cursor-pointer rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col active:scale-[0.98] transition-transform ${
+        outOfStock ? "opacity-60" : ""
+      }`}
     >
       <div className="relative w-full aspect-square bg-slate-800">
         {resolvedCoverUrl ? (
@@ -60,6 +64,12 @@ export default function ListingCard({
         >
           <FavoriteButton listingId={listing.id} />
         </div>
+
+        {outOfStock && (
+          <span className="absolute top-1.5 left-1.5 z-10 text-[10px] font-bold uppercase tracking-wide bg-slate-700/90 text-slate-200 px-2 py-0.5 rounded">
+            Out of stock
+          </span>
+        )}
 
         {listing.delivery_available && (
           <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold uppercase tracking-wide bg-slate-950/80 text-brand-teal px-1.5 py-0.5 rounded">
