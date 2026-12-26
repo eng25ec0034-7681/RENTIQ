@@ -444,13 +444,15 @@ export default function RequestsPage() {
     requestId: string,
     status: "FULFILLED" | "CLOSED"
   ) => {
+    if (!userId) return;
     setActionBusyId(requestId);
     setError(null);
     try {
       const { error: updError } = await supabase
         .from("rental_requests")
         .update({ status })
-        .eq("id", requestId);
+        .eq("id", requestId)
+        .eq("user_id", userId);
       if (updError) throw new Error(updError.message);
       await loadData();
     } catch (err) {
@@ -642,7 +644,8 @@ export default function RequestsPage() {
                         >
                           Offer sent ({myOffer.status})
                         </button>
-                        {myOffer.status === "PENDING" && (
+                        {myOffer.owner_id === userId &&
+                          myOffer.status === "PENDING" && (
                           <button
                             type="button"
                             onClick={() => handleWithdrawOffer(myOffer.id)}
@@ -650,7 +653,7 @@ export default function RequestsPage() {
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 disabled:opacity-50"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                            Withdraw
+                            Withdraw offer
                           </button>
                         )}
                       </>
@@ -685,7 +688,7 @@ export default function RequestsPage() {
                       disabled={actionBusyId === req.id}
                       className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200 disabled:opacity-50"
                     >
-                      Close
+                      Withdraw request
                     </button>
                   </div>
                 )}
