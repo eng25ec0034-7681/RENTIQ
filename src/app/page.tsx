@@ -105,6 +105,23 @@ export default async function HomePage() {
           </div>
         </section>
 
+        <section className="mb-4">
+          <Link
+            href="/requests"
+            className="flex items-center justify-between p-3 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 transition-colors"
+          >
+            <div>
+              <p className="text-sm font-semibold text-white">Rental Requests</p>
+              <p className="text-xs text-slate-400">
+                Ask campus for an item or respond to open requests
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-brand-teal shrink-0 ml-3">
+              View board →
+            </span>
+          </Link>
+        </section>
+
         <section className="mb-6">
           <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
             Explore categories

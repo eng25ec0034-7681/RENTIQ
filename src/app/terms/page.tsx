@@ -293,6 +293,156 @@ export default function TermsPage() {
           </ul>
         </section>
 
+        {/* 16 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            16. Intermediary status
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              RENTIT is an intermediary that provides a platform. It is not a party to any rental, print or delivery agreement, does not take possession of any item, does not inspect or verify listings, and gives no warranty of title, quality, safety or legality of anything listed.
+            </li>
+          </ul>
+        </section>
+
+        {/* 17 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            17. Assumption of risk
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              Users meet in person and deal with each other at their own risk. Users are responsible for inspecting items before accepting, for their own safety, and for verifying the identity of the other party.
+            </li>
+          </ul>
+        </section>
+
+        {/* 18 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            18. No guarantee of availability or conduct
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              We do not guarantee that any listing is accurate, that any partner will accept a job, that any user will honour an agreement, or that the service will be uninterrupted.
+            </li>
+          </ul>
+        </section>
+
+        {/* 19 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            19. User responsibility for taxes and law
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              Each user is responsible for their own compliance — GST, income tax, TDS, licences — and RENTIT does not withhold, collect or file taxes for any user.
+            </li>
+          </ul>
+        </section>
+
+        {/* 20 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            20. Disputes between users
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              Any dispute is between the users concerned. RENTIT may review evidence and propose a resolution, but its decision affects only account access and platform use; it does not determine legal rights. Users agree to raise a dispute through the in-app process and wait thirty days before approaching a court, except where urgent relief is needed.
+            </li>
+          </ul>
+        </section>
+
+        {/* 21 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            21. Content and takedown
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              Users own what they upload and grant RENTIT a licence to host and display it. RENTIT may remove any content or listing and suspend any account that is unlawful, infringing, unsafe or reported, without notice.
+            </li>
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              A grievance officer is appointed for complaints under the Information Technology Rules — contact support@rentit.in, and we will respond within three working days.
+            </li>
+          </ul>
+        </section>
+
+        {/* 22 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            22. Limitation of liability
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              To the extent permitted by law, RENTIT is not liable for indirect or consequential loss, loss of data, loss of marks or opportunity, or for the acts of any user.
+            </li>
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              Total aggregate liability for any claim is limited to the platform fee paid on the order concerned or one thousand rupees, whichever is greater. Nothing here limits liability that cannot be limited under Indian law, including fraud or negligence causing injury.
+            </li>
+          </ul>
+        </section>
+
+        {/* 23 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            23. Indemnity
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              Users indemnify RENTIT against any claim, loss, penalty or legal cost arising from their use of the app, their breach of these terms, their infringement of another person&apos;s rights, or any item they list, print, send or carry.
+            </li>
+          </ul>
+        </section>
+
+        {/* 24 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            24. File retention
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              Print files are deleted forty-eight hours after an order completes or is cancelled. Users are responsible for keeping their own copy; RENTIT is not liable for a file that has been deleted.
+            </li>
+          </ul>
+        </section>
+
+        {/* 25 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            25. Force majeure
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              RENTIT is not liable for failure caused by events outside its control — network outage, power failure, or a restriction imposed by the University.
+            </li>
+          </ul>
+        </section>
+
+        {/* 26 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            26. Modification and suspension
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              RENTIT may change the service, change these terms, and suspend or close any account at its discretion, with notice where practicable.
+            </li>
+          </ul>
+        </section>
+
+        {/* 27 */}
+        <section>
+          <h2 className="text-base font-bold text-white mb-3">
+            27. General
+          </h2>
+          <ul className="space-y-2 pl-4">
+            <li className="relative before:content-['-'] before:absolute before:-left-4 before:text-slate-500">
+              If any provision is unenforceable the rest survives. Failure to enforce is not a waiver. These terms, the Privacy Policy and the order details are the entire agreement. Nothing creates a partnership, employment or agency relationship.
+            </li>
+          </ul>
+        </section>
+
       </div>
     </div>
   );
