@@ -358,15 +358,28 @@ export default function RequestsPage() {
     setActionBusyId(offerId);
     setError(null);
     try {
-      const { error: delError } = await supabase
+      const { data, error: updError } = await supabase
         .from("request_offers")
-        .delete()
+        .update({ status: "WITHDRAWN" })
         .eq("id", offerId)
         .eq("owner_id", userId)
-        .eq("status", "PENDING");
+        .select()
+        .single();
 
-      if (delError) throw new Error(delError.message);
-      await loadData();
+      if (updError || !data) {
+        console.error("Failed to withdraw offer:", updError);
+        throw new Error(updError?.message || "Could not withdraw offer.");
+      }
+
+      setOffersByRequest((prev) => {
+        const next: Record<string, RequestOffer[]> = {};
+        for (const [reqId, list] of Object.entries(prev)) {
+          next[reqId] = list.map((o) =>
+            o.id === offerId ? { ...o, status: data.status } : o
+          );
+        }
+        return next;
+      });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to withdraw offer."
@@ -697,11 +710,16 @@ export default function RequestsPage() {
                                 <img
                                   src={offer.owner.profile_photo_url}
                                   alt={offer.owner.name || "Owner"}
-                                  className="w-8 h-8 rounded-full object-cover shrink-0"
+                                  className="w-11 h-11 rounded-full object-cover shrink-0 border border-brand-teal/25"
                                 />
                               ) : (
-                                <div className="w-8 h-8 rounded-full bg-brand-teal/15 text-brand-teal flex items-center justify-center shrink-0">
-                                  <User className="w-4 h-4" />
+                                <div className="w-11 h-11 rounded-full bg-brand-teal/15 text-brand-teal font-bold text-xs flex items-center justify-center shrink-0">
+                                  {(offer.owner?.name || "O")
+                                    .split(" ")
+                                    .map((w) => w[0])
+                                    .join("")
+                                    .slice(0, 2)
+                                    .toUpperCase()}
                                 </div>
                               )}
                               <div className="min-w-0">
