@@ -174,6 +174,7 @@ export function PhotoCapture({
         <div className="flex flex-col gap-2">
           <video
             ref={videoRef}
+            autoPlay
             playsInline
             muted
             className="w-full max-h-56 rounded-lg bg-black object-cover"

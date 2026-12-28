@@ -19,9 +19,14 @@ export async function getRearCameraStream(): Promise<MediaStream> {
       ? lastErr.name
       : "";
   if (errName === "NotFoundError" || errName === "NotReadableError") {
-    throw new Error("Camera is busy — close other apps using it and retry");
+    throw new Error(
+      `${errName}: Camera is busy — close other apps using it and retry`
+    );
+  }
+  if (errName === "NotAllowedError") {
+    throw new Error("NotAllowedError: Camera permission was denied");
   }
   throw lastErr instanceof Error
-    ? lastErr
+    ? new Error(`${errName || "CameraError"}: ${lastErr.message}`)
     : new Error("Unable to access camera");
 }
