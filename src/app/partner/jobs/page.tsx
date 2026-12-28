@@ -22,6 +22,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useRealtimeRefresh } from "@/lib/hooks/useRealtimeRefresh";
 import { useNewOrderBeep } from "@/lib/audio/beep";
+import { PhotoCapture } from "@/components/PhotoCapture";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
 import { ShareFileButton } from "@/components/ShareFileButton";
 import { PartnerJobsListSkeleton } from "@/components/Skeleton";
@@ -651,33 +652,12 @@ export default function PartnerActiveJobsPage() {
                           <label className="block text-base font-medium text-slate-300 mb-2">
                             Upload delivery proof photo (required)
                           </label>
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleUploadDeliveryProof(job, file);
-                            }}
+                          <PhotoCapture
                             disabled={uploadingProofJobId === job.job_id}
-                            className="hidden"
-                            id={`proof-${job.job_id}`}
+                            onCapture={(file) => {
+                              handleUploadDeliveryProof(job, file);
+                            }}
                           />
-                          <label
-                            htmlFor={`proof-${job.job_id}`}
-                            className="flex items-center justify-center gap-2 cursor-pointer min-h-[44px] px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-base font-medium rounded-xl transition disabled:opacity-50"
-                          >
-                            {uploadingProofJobId === job.job_id ? (
-                              <>
-                                <Loader2 className="w-5 h-5 animate-spin" />
-                                <span>Uploading...</span>
-                              </>
-                            ) : (
-                              <>
-                                <Camera className="w-5 h-5" />
-                                <span>Take or upload photo</span>
-                              </>
-                            )}
-                          </label>
                         </div>
                       ) : (
                         <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-3 flex items-center gap-2">
