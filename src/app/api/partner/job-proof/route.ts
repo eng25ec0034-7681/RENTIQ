@@ -94,12 +94,16 @@ export async function POST(request: Request) {
       partner_id: proofPayload.partner_id,
     });
 
-    // Insert record in job_proofs table
-    const { data: proofRecord, error: insertError } = await supabase
-      .from("job_proofs")
-      .insert(proofPayload)
-      .select()
-      .single();
+    // Record proof via RPC
+    const { data: proofRecord, error: insertError } = await supabase.rpc(
+      "record_job_proof",
+      {
+        p_job_id: resolvedJobId,
+        p_kind: normalizedJobKind,
+        p_storage_path: filePath,
+        p_caption: caption?.trim() || null,
+      }
+    );
 
     if (insertError) {
       return NextResponse.json(
