@@ -20,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useRealtimeRefresh } from "@/lib/hooks/useRealtimeRefresh";
+import { useNewOrderBeep } from "@/lib/audio/beep";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
 import { ShareFileButton } from "@/components/ShareFileButton";
 import { PartnerJobsListSkeleton } from "@/components/Skeleton";
@@ -520,16 +522,16 @@ export default function PartnerActiveJobsPage() {
 
                 {/* Pickup & Drop Point Badge Row */}
                 <div className="flex items-center gap-3 text-[11px] text-slate-500 min-w-0">
-                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                  <span className="inline-flex items-center gap-1 min-w-0 truncate px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200">
                     <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                    <span className="truncate">{job.pickup_zone || "Campus pickup"}</span>
+                    <span className="truncate">{job.pickup_zone || "—"}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                  <span className="inline-flex items-center gap-1 min-w-0 truncate px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200">
                     <Flag className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                     <span className="truncate">
                       {job.kind === "PRINT"
                         ? "Print pickup"
-                        : job.drop_point || "Campus drop"}
+                        : job.drop_point || "—"}
                     </span>
                   </span>
                 </div>

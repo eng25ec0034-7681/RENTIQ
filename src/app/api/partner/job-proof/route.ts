@@ -78,17 +78,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Failed to upload photo: ${uploadError.message}` }, { status: 500 });
     }
 
+    const normalizedJobKind = String(jobKind).toUpperCase() === "PRINT" ? "PRINT" : "PARCEL";
+    const resolvedJobId = job?.id ?? jobId;
+    const proofPayload = {
+      job_kind: normalizedJobKind,
+      job_id: resolvedJobId,
+      order_id: orderId || job?.order_id || null,
+      partner_id: user.id,
+      storage_path: filePath,
+      caption: caption?.trim() || null,
+    };
+    console.log("job_proofs insert payload:", {
+      job_kind: proofPayload.job_kind,
+      job_id: proofPayload.job_id,
+      partner_id: proofPayload.partner_id,
+    });
+
     // Insert record in job_proofs table
     const { data: proofRecord, error: insertError } = await supabase
       .from("job_proofs")
-      .insert({
-        job_kind: jobKind,
-        job_id: jobId,
-        order_id: orderId || job?.order_id || null,
-        partner_id: user.id,
-        storage_path: filePath,
-        caption: caption?.trim() || null,
-      })
+      .insert(proofPayload)
       .select()
       .single();
 
