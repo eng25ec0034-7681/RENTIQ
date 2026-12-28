@@ -18,6 +18,10 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import {
+  fetchUnseenRequestsCount,
+  formatUnseenBadge,
+} from "@/lib/requests/unseen";
 
 const navItems = [
   { href: "/", icon: Home, label: "Home" },
@@ -88,6 +92,7 @@ const hiddenRoutes = ["/login", "/signup", "/reset-password", "/access-denied"];
 export function BottomNav() {
   const pathname = usePathname();
   const [userId, setUserId] = useState<string | null>(null);
+  const [unseenRequests, setUnseenRequests] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dragY, setDragY] = useState(0);
   const touchStartY = useRef<number | null>(null);
@@ -99,6 +104,11 @@ export function BottomNav() {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (mounted) {
         setUserId(user?.id ?? null);
+        if (user?.id) {
+          fetchUnseenRequestsCount(supabase, user.id).then((cnt) => {
+            if (mounted) setUnseenRequests(cnt);
+          });
+        }
       }
     });
 
@@ -216,12 +226,16 @@ export function BottomNav() {
         <div className="px-4 pt-1 pb-2 grid grid-cols-2 gap-3">
           {sheetActions.map((action) => {
             const ActionIcon = action.icon;
+            const badgeText =
+              action.href === "/requests"
+                ? formatUnseenBadge(unseenRequests)
+                : null;
             return (
               <Link
                 key={action.href}
                 href={action.href}
                 onClick={() => setSheetOpen(false)}
-                className="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 bg-white hover:border-slate-300 active:scale-[0.98] transition-all min-w-0"
+                className="relative flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 bg-white hover:border-slate-300 active:scale-[0.98] transition-all min-w-0"
               >
                 <span className="flex items-center justify-center w-9 h-9 rounded-lg bg-brand-teal/10 text-brand-teal shrink-0">
                   <ActionIcon className="w-4 h-4" />
@@ -234,6 +248,11 @@ export function BottomNav() {
                     {action.description}
                   </p>
                 </div>
+                {badgeText && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center shadow">
+                    {badgeText}
+                  </span>
+                )}
               </Link>
             );
           })}

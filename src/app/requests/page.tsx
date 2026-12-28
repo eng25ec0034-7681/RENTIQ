@@ -14,6 +14,8 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useRealtimeRefresh } from "@/lib/hooks/useRealtimeRefresh";
+import { markRequestsSeen } from "@/lib/requests/unseen";
 
 function formatTimeAgo(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -122,6 +124,7 @@ export default function RequestsPage() {
         return;
       }
       setUserId(user.id);
+      markRequestsSeen(user.id);
 
       const [reqRes, listingsRes] = await Promise.all([
         supabase
@@ -290,6 +293,13 @@ export default function RequestsPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useRealtimeRefresh(
+    "requests-feed-realtime",
+    ["rental_requests", "request_offers"],
+    loadData,
+    Boolean(userId)
+  );
 
   const openOfferSheet = (req: RentalRequest) => {
     setActiveRequest(req);
