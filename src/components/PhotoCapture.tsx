@@ -72,6 +72,9 @@ export function PhotoCapture({
   const [cameraOpen, setCameraOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const hasMediaDevices =
+    typeof navigator !== "undefined" &&
+    Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -197,32 +200,41 @@ export function PhotoCapture({
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleOpenCamera}
-            disabled={disabled}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-teal text-slate-950 text-xs font-semibold hover:opacity-95 disabled:opacity-50"
-          >
-            <Camera className="w-3.5 h-3.5" />
-            Take photo
-          </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={disabled}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            Choose file
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            className="hidden"
-          />
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            {hasMediaDevices && (
+              <button
+                type="button"
+                onClick={handleOpenCamera}
+                disabled={disabled}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-teal text-slate-950 text-xs font-semibold hover:opacity-95 disabled:opacity-50"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                Take photo
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={disabled}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Choose file
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </div>
+          {!hasMediaDevices && (
+            <p className="text-[11px] text-slate-500">
+              Camera requires HTTPS. Use Choose file instead.
+            </p>
+          )}
         </div>
       )}
 

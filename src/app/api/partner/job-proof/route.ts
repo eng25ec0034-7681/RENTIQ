@@ -59,7 +59,10 @@ export async function POST(request: Request) {
     }
 
     if (job && job.partner_id !== user.id) {
-      return NextResponse.json({ error: "Access denied" }, { status: 403 });
+      return NextResponse.json(
+        { error: "This job is assigned to another partner" },
+        { status: 403 }
+      );
     }
 
     // Upload to job-proofs bucket
