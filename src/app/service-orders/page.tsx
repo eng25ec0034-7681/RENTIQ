@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatWhatsAppUrl, isActiveOrderStatus } from "@/lib/partner/contact";
+import { formatPartnerCode } from "@/lib/partner/code";
 import { AvatarLightbox } from "@/components/AvatarLightbox";
 import { RatePartnerSection } from "@/components/RatePartnerSection";
 import { ShareFileButton } from "@/components/ShareFileButton";
@@ -762,7 +763,10 @@ export default function ServiceOrdersPage() {
                               </p>
                               <p className="text-[11px] text-slate-500">
                                 {partnerContacts[order.order_id].partnerId
-                                  ? `Partner ID: ${partnerContacts[order.order_id].partnerId!.slice(0, 8)}`
+                                  ? `Partner ID: ${formatPartnerCode(
+                                      (partnerContacts[order.order_id] as { email?: string | null }).email,
+                                      partnerContacts[order.order_id].partnerId
+                                    )}`
                                   : "Assigned partner"}
                               </p>
                             </div>
