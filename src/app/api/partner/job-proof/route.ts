@@ -58,9 +58,16 @@ export async function POST(request: Request) {
       );
     }
 
-    if (job && job.partner_id !== user.id) {
+    if (!job?.partner_id) {
       return NextResponse.json(
-        { error: "This job is assigned to another partner" },
+        { error: "This job has no partner assigned" },
+        { status: 403 }
+      );
+    }
+
+    if (job.partner_id !== user.id) {
+      return NextResponse.json(
+        { error: "This job belongs to another partner" },
         { status: 403 }
       );
     }
