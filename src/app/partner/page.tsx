@@ -928,30 +928,41 @@ export default function PartnerPage() {
                     </button>
                   </div>
 
-                  {/* Header row: Amount + Rate */}
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-black text-slate-900">
-                      ₹{offer.deliveryFee ?? 0}
-                    </span>
-                  </div>
+                  {/* Header row: Amount */}
+                  {offer.deliveryFee != null && (
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-3xl font-black text-slate-900">
+                        ₹{offer.deliveryFee}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Route block */}
                   <div className="relative pl-5 flex flex-col gap-3">
                     <div className="absolute left-1.5 top-2 bottom-2 w-px bg-slate-200" />
                     <div className="relative">
                       <span className="absolute -left-5 top-1.5 w-2.5 h-2.5 rounded-full bg-emerald-600" />
-                      <p className="text-sm text-slate-500 line-clamp-2">
-                        {offer.pickupZone || "—"}
-                      </p>
+                      {offer.pickupZone ? (
+                        <p className="text-sm text-slate-500 line-clamp-2">
+                          {offer.pickupZone}
+                        </p>
+                      ) : (
+                        <p className="text-sm text-slate-400">Not specified</p>
+                      )}
                     </div>
                     <div className="relative">
                       <span className="absolute -left-5 top-1.5 w-0 h-0 border-l-[5px] border-r-[5px] border-t-[7px] border-l-transparent border-r-transparent border-t-slate-900" />
-                      <p className="text-sm text-slate-500 line-clamp-2">
-                        {offer.type === "Print"
-                          ? "Print pickup"
-                          : (offer as OfferItem & { dropPoint?: string | null })
-                              .dropPoint || "—"}
-                      </p>
+                      {(offer as OfferItem & { dropPoint?: string | null })
+                        .dropPoint ? (
+                        <p className="text-sm text-slate-500 line-clamp-2">
+                          {
+                            (offer as OfferItem & { dropPoint?: string | null })
+                              .dropPoint
+                          }
+                        </p>
+                      ) : (
+                        <p className="text-sm text-slate-400">Not specified</p>
+                      )}
                     </div>
                   </div>
 
