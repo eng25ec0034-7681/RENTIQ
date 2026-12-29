@@ -917,45 +917,64 @@ export default function PartnerPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1 text-xs text-slate-400">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>{formatTime(offer.createdAt)}</span>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleReject(offer)}
+                      disabled={isWorking}
+                      aria-label="Dismiss offer"
+                      className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
 
-                  {offer.type === "Print" ? (
-                    <div className="flex flex-col gap-1 mt-1 text-sm text-slate-300">
-                      <span>Pages: <span className="text-white font-medium">{offer.pageCount ?? "—"}</span></span>
-                      <span>Colour: <span className="text-white font-medium">{offer.colour ? "Colour" : "Black & white"}</span></span>
-                      <span>Copies: <span className="text-white font-medium">{offer.copies ?? 1}</span></span>
-                      <span className="text-slate-400">You receive: delivery fee{offer.deliveryFee != null ? ` (₹${offer.deliveryFee})` : ""} plus printing share</span>
-                    </div>
-                  ) : null}
+                  {/* Header row: Amount + Rate */}
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-black text-slate-900">
+                      ₹{offer.deliveryFee ?? 0}
+                    </span>
+                  </div>
 
-                  <div className="text-[11px] text-slate-500 truncate mt-1">
-                    Job ID: {offer.jobId}
+                  {/* Route block */}
+                  <div className="relative pl-5 flex flex-col gap-3">
+                    <div className="absolute left-1.5 top-2 bottom-2 w-px bg-slate-200" />
+                    <div className="relative">
+                      <span className="absolute -left-5 top-1.5 w-2.5 h-2.5 rounded-full bg-emerald-600" />
+                      <p className="text-sm text-slate-500 line-clamp-2">
+                        {offer.pickupZone || "—"}
+                      </p>
+                    </div>
+                    <div className="relative">
+                      <span className="absolute -left-5 top-1.5 w-0 h-0 border-l-[5px] border-r-[5px] border-t-[7px] border-l-transparent border-r-transparent border-t-slate-900" />
+                      <p className="text-sm text-slate-500 line-clamp-2">
+                        {offer.type === "Print"
+                          ? "Print pickup"
+                          : (offer as OfferItem & { dropPoint?: string | null })
+                              .dropPoint || "—"}
+                      </p>
+                    </div>
                   </div>
 
                   {offerErrors[offer.id] && (
-                    <p className="text-sm text-rose-400 mt-2">{offerErrors[offer.id]}</p>
+                    <p className="text-sm text-rose-600">{offerErrors[offer.id]}</p>
                   )}
 
-                  <div className="flex items-center gap-3 mt-3">
+                  <div className="flex flex-col gap-2 mt-1">
                     <button
                       type="button"
                       onClick={() => handleAccept(offer)}
                       disabled={isWorking}
-                      className="rq-cta flex-1 min-h-[44px] px-4 py-2.5 bg-[#00E5B0] hover:bg-[#00c99a] text-slate-950 text-base font-semibold rounded-xl flex items-center justify-center gap-2 transition disabled:opacity-50 rq-press"
+                      className="w-full rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold py-3.5 transition disabled:opacity-50"
                     >
-                      {isWorking && workingAction === "accept" ? "Working..." : "Accept"}
+                      {isWorking && workingAction === "accept" ? "Accepting..." : "Accept"}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleReject(offer)}
                       disabled={isWorking}
-                      className="flex-1 min-h-[44px] px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-base font-semibold rounded-xl flex items-center justify-center gap-2 transition disabled:opacity-50 rq-press"
+                      className="w-full py-1.5 text-sm font-medium text-slate-500 hover:text-slate-800 transition disabled:opacity-50"
                     >
-                      {isWorking && workingAction === "reject" ? "Working..." : "Reject"}
+                      {isWorking && workingAction === "reject" ? "Declining..." : "Decline"}
                     </button>
                   </div>
                 </div>
