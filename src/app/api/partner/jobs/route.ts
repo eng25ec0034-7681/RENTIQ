@@ -21,24 +21,64 @@ export async function GET(request: Request) {
       return NextResponse.json({ offers: [] });
     }
 
-    // Get open offers using the existing RPC
-    const { data, error } = await supabase.rpc("list_partner_offers");
+    // Get open print offers
+    const { data: printOffers, error: printErr } = await supabase
+      .from("print_orders")
+      .select(`
+        id,
+        created_at,
+        pickup_zone,
+        drop_point,
+        total_amount,
+        customer_name,
+        customer_phone
+      `)
+      .eq("status", "OFFERED")
+      .order("created_at", { ascending: false });
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    // Get open parcel offers
+    const { data: parcelOffers, error: parcelErr } = await supabase
+      .from("parcel_orders")
+      .select(`
+        id,
+        created_at,
+        pickup_zone,
+        drop_point,
+        total_amount,
+        customer_name,
+        customer_phone
+      `)
+      .eq("status", "OFFERED")
+      .order("created_at", { ascending: false });
+
+    if (printErr || parcelErr) {
+      return NextResponse.json({ error: "Failed to fetch offers" }, { status: 500 });
     }
 
-    const offers = (data || []).map((row: any) => ({
-      id: row.job_id,
-      type: row.offer_type === "Print" ? "Print" : "Parcel",
-      jobId: row.job_id,
-      createdAt: row.created_at,
-      pageCount: row.page_count ?? undefined,
-      colour: row.colour ?? undefined,
-      copies: row.copies ?? undefined,
-      deliveryFee: row.delivery_fee ?? undefined,
-      pickupZone: row.pickup_zone ?? row.pickupZone ?? "Campus",
-    }));
+    const offers = [
+      ...(printOffers || []).map((row: any) => ({
+        id: row.id,
+        type: "Print" as const,
+        jobId: row.id,
+        createdAt: row.created_at,
+        pickupZone: row.pickup_zone,
+        dropPoint: row.drop_point,
+        totalAmount: row.total_amount,
+        customerName: row.customer_name,
+        customerPhone: row.customer_phone,
+      })),
+      ...(parcelOffers || []).map((row: any) => ({
+        id: row.id,
+        type: "Parcel" as const,
+        jobId: row.id,
+        createdAt: row.created_at,
+        pickupZone: row.pickup_zone,
+        dropPoint: row.drop_point,
+        totalAmount: row.total_amount,
+        customerName: row.customer_name,
+        customerPhone: row.customer_phone,
+      })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     return NextResponse.json({ offers });
   } catch (err: unknown) {
