@@ -580,13 +580,26 @@ export default function PartnerPage() {
     });
 
     try {
-      const fnName = offer.type === "Print" ? "accept_print_job" : "accept_parcel_job";
-      const { error } = await supabase.rpc(fnName, { p_job_id: offer.jobId });
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error("You must be signed in to accept a job");
+      }
 
-      if (error) {
+      const jobTable = offer.type === "Print" ? "print_jobs" : "parcel_jobs";
+      const { data, error } = await supabase
+        .from(jobTable)
+        .update({ status: "ACCEPTED", partner_id: user.id })
+        .eq("id", offer.jobId)
+        .eq("status", "OFFERED")
+        .select()
+        .single();
+
+      if (error || !data) {
         setOfferErrors((prev) => ({
           ...prev,
-          [offer.id]: error.message || "Failed to accept job",
+          [offer.id]: "This job was taken by another partner",
         }));
         await loadOffers();
       } else {
