@@ -69,7 +69,9 @@ export function PhotoCapture({
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const hasMediaDevices =
@@ -81,7 +83,9 @@ export function PhotoCapture({
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
+    setStream(null);
     setCameraOpen(false);
+    setVideoReady(false);
   }, []);
 
   useEffect(() => {
@@ -90,16 +94,47 @@ export function PhotoCapture({
     };
   }, [stopStream]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!stream || !video) return;
+
+    let cancelled = false;
+    video.srcObject = stream;
+    video
+      .play()
+      .then(() => {
+        if (cancelled) return;
+        const track = stream.getVideoTracks()[0];
+        console.log("PhotoCapture video attached:", {
+          readyState: video.readyState,
+          videoWidth: video.videoWidth,
+          trackReadyState: track?.readyState,
+        });
+        if (video.readyState >= 2) {
+          setVideoReady(true);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? `${err.name}: ${err.message}` : "Play failed"
+          );
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [stream]);
+
   const handleOpenCamera = async () => {
     setError(null);
+    setVideoReady(false);
     try {
-      const stream = await getRearCameraStream();
-      streamRef.current = stream;
+      const mediaStream = await getRearCameraStream();
+      streamRef.current = mediaStream;
       setCameraOpen(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
+      setStream(mediaStream);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to access camera."
@@ -110,7 +145,8 @@ export function PhotoCapture({
 
   const handleShutter = async () => {
     const video = videoRef.current;
-    if (!video || !video.videoWidth || !video.videoHeight) return;
+    if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight)
+      return;
 
     const scale = Math.min(
       1,
@@ -155,7 +191,19 @@ export function PhotoCapture({
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 relative">
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        muted
+        onLoadedData={() => setVideoReady(true)}
+        className={
+          cameraOpen && !previewUrl
+            ? "w-full max-h-56 rounded-lg bg-black object-cover"
+            : "opacity-0 pointer-events-none absolute w-px h-px"
+        }
+      />
       {previewUrl ? (
         <div className="flex items-center gap-3">
           <img
@@ -175,18 +223,12 @@ export function PhotoCapture({
         </div>
       ) : cameraOpen ? (
         <div className="flex flex-col gap-2">
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-            className="w-full max-h-56 rounded-lg bg-black object-cover"
-          />
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleShutter}
-              className="flex-1 py-2 rounded-lg bg-brand-teal text-slate-950 text-xs font-semibold"
+              disabled={!videoReady}
+              className="flex-1 py-2 rounded-lg bg-brand-teal text-slate-950 text-xs font-semibold disabled:opacity-40"
             >
               Capture
             </button>

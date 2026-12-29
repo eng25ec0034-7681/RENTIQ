@@ -91,10 +91,10 @@ export async function POST(request: Request) {
       storage_path: filePath,
       caption: caption?.trim() || null,
     };
-    console.log("job_proofs insert payload:", {
-      job_kind: proofPayload.job_kind,
-      job_id: proofPayload.job_id,
-      partner_id: proofPayload.partner_id,
+    console.log("record_job_proof payload:", {
+      p_job_id: resolvedJobId,
+      p_kind: normalizedJobKind,
+      auth_uid: user.id,
     });
 
     // Record proof via RPC
