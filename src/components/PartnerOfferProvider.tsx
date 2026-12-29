@@ -307,7 +307,9 @@ export function PartnerOfferProvider({ children }: { children: React.ReactNode }
         <div className="fixed top-0 left-0 right-0 z-50 bg-brand-teal text-slate-950 px-4 py-3 flex items-center justify-between shadow-lg">
           <div className="flex items-center gap-2">
             <span className="font-bold text-sm">New print job</span>
-            <span className="text-sm">— ₹{latestOffer.deliveryFee || 40}</span>
+            {latestOffer.deliveryFee != null && (
+              <span className="text-sm">— ₹{latestOffer.deliveryFee}</span>
+            )}
             {latestOffer.pickupZone && (
               <span className="text-xs opacity-80">· {latestOffer.pickupZone}</span>
             )}
