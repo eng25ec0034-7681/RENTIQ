@@ -4,6 +4,7 @@ import "./theme.css";
 import { BottomNav } from "@/components/BottomNav";
 import { TopNav } from "@/components/top-nav";
 import Splash from "@/components/splash";
+import { PartnerOfferProvider } from "@/components/PartnerOfferProvider";
 
 export const metadata: Metadata = {
   title: "RENTIT - Rent Smart. Spend Less.",
@@ -42,16 +43,18 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-[100dvh] flex flex-col antialiased">
         <Splash />
-        <TopNav />
-        <main
-          className="flex-1 w-full max-w-lg mx-auto min-h-[100dvh] flex flex-col"
-          style={{
-            paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))",
-          }}
-        >
-          {children}
-        </main>
-        <BottomNav />
+        <PartnerOfferProvider>
+          <TopNav />
+          <main
+            className="flex-1 w-full max-w-lg mx-auto min-h-[100dvh] flex flex-col"
+            style={{
+              paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))",
+            }}
+          >
+            {children}
+          </main>
+          <BottomNav />
+        </PartnerOfferProvider>
       </body>
     </html>
   );

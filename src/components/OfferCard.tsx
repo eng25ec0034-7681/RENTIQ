@@ -6,11 +6,12 @@ export interface OfferCardData {
   id: string;
   jobId: string;
   type: "Print" | "Parcel";
-  pickupZone: string;
-  dropPoint: string;
-  totalAmount: number;
-  customerName: string;
-  customerPhone: string;
+  pickupZone?: string | null;
+  dropPoint?: string | null;
+  totalAmount?: number | null;
+  deliveryFee?: number | null;
+  customerName?: string | null;
+  customerPhone?: string | null;
 }
 
 interface OfferCardProps {
@@ -36,8 +37,10 @@ export function OfferCard({
   workingAction = null,
   error = null,
 }: OfferCardProps) {
+  const amount = offer.totalAmount ?? offer.deliveryFee ?? null;
+
   return (
-    <div className="bg-white rounded-2xl shadow-xl p-4 flex flex-col gap-3">
+    <div className="bg-white rounded-2xl shadow-xl p-4 flex flex-col gap-3 border border-slate-200">
       {/* Top row: Type badge + short job id + circular X close button */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -69,49 +72,63 @@ export function OfferCard({
       </div>
 
       {/* Price */}
-      <div className="text-3xl font-black text-slate-900">₹{offer.totalAmount}</div>
+      {amount != null && (
+        <div className="text-3xl font-black text-slate-900">₹{amount}</div>
+      )}
 
       {/* Route block */}
       <div className="relative pl-5 flex flex-col gap-3">
         <div className="absolute left-1.5 top-2 bottom-2 w-px bg-slate-200" />
         <div className="relative">
           <span className="absolute -left-5 top-1.5 w-2.5 h-2.5 rounded-full bg-emerald-600" />
-          <p className="text-sm text-slate-500 line-clamp-2">
-            {offer.pickupZone}
-          </p>
+          {offer.pickupZone ? (
+            <p className="text-sm text-slate-500 line-clamp-2">
+              {offer.pickupZone}
+            </p>
+          ) : (
+            <p className="text-sm text-slate-400">Not specified</p>
+          )}
         </div>
         <div className="relative">
           <span className="absolute -left-5 top-1.5 w-0 h-0 border-l-[5px] border-r-[5px] border-t-[7px] border-l-transparent border-r-transparent border-t-slate-900" />
-          <p className="text-sm text-slate-500 line-clamp-2">
-            {offer.dropPoint}
-          </p>
+          {offer.dropPoint ? (
+            <p className="text-sm text-slate-500 line-clamp-2">
+              {offer.dropPoint}
+            </p>
+          ) : (
+            <p className="text-sm text-slate-400">Not specified</p>
+          )}
         </div>
       </div>
 
       {/* Customer name + Call / WhatsApp */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-        <span className="text-xs font-semibold text-slate-700 truncate">
-          {offer.customerName}
-        </span>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <a
-            href={`tel:${offer.customerPhone}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200"
-          >
-            <Phone className="w-3.5 h-3.5" />
-            Call
-          </a>
-          <a
-            href={formatWaUrl(offer.customerPhone)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100"
-          >
-            <MessageCircle className="w-3.5 h-3.5" />
-            WhatsApp
-          </a>
+      {(offer.customerName || offer.customerPhone) && (
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <span className="text-xs font-semibold text-slate-700 truncate">
+            {offer.customerName || "Customer"}
+          </span>
+          {offer.customerPhone && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <a
+                href={`tel:${offer.customerPhone}`}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                Call
+              </a>
+              <a
+                href={formatWaUrl(offer.customerPhone)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                WhatsApp
+              </a>
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
       {error && <p className="text-sm text-rose-600">{error}</p>}
 

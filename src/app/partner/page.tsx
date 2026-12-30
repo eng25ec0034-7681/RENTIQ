@@ -2,14 +2,12 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
-import { Loader2, RefreshCw, AlertCircle, Clock, Star, X } from "lucide-react";
+import { Loader2, RefreshCw, AlertCircle, Clock, Package, Printer, Star, X } from "lucide-react";
 import Sticker from "@/components/Sticker";
 import { PartnerJobsListSkeleton } from "@/components/Skeleton";
 import { DutyPill } from "@/components/DutyPill";
 import { DutySwitch } from "@/components/DutySwitch";
-import { OfferCard, OfferCardData } from "@/components/OfferCard";
 import { createClient } from "@/lib/supabase/client";
-import { formatPartnerCode } from "@/lib/partner/code";
 import {
   fetchPartnerSchedule,
   isWithinScheduleWindow,
@@ -65,7 +63,6 @@ interface PartnerProfile {
   is_online: boolean;
   radius_km?: number;
   zones?: string[];
-  email?: string | null;
   // Weekly schedule fields (nullable if schema not updated yet)
   mon_start?: string | null;
   mon_end?: string | null;
@@ -83,8 +80,17 @@ interface PartnerProfile {
   sun_end?: string | null;
 }
 
-interface OfferItem extends OfferCardData {
+interface OfferItem {
+  id: string; // job_id
+  type: "Print" | "Parcel";
+  jobId: string;
   createdAt: string;
+  // print-only fields
+  pageCount?: number;
+  colour?: boolean;
+  copies?: number;
+  deliveryFee?: number;
+  pickupZone?: string;
 }
 
 interface PartnerRating {
@@ -344,12 +350,7 @@ export default function PartnerPage() {
         return;
       }
 
-      const profileWithEmail = {
-        ...data,
-        email: user.email,
-      } as PartnerProfile;
-
-      setProfile(profileWithEmail);
+      setProfile(data as PartnerProfile);
       setNoProfile(false);
 
       // Check partner_schedule availability for today
@@ -417,11 +418,11 @@ export default function PartnerPage() {
           type: row.offer_type === "Print" ? "Print" : "Parcel",
           jobId: row.job_id,
           createdAt: row.created_at,
-          pickupZone: row.pickup_zone,
-          dropPoint: row.drop_point,
-          totalAmount: row.total_amount,
-          customerName: row.customer_name,
-          customerPhone: row.customer_phone,
+          pageCount: row.page_count ?? undefined,
+          colour: row.colour ?? undefined,
+          copies: row.copies ?? undefined,
+          deliveryFee: row.delivery_fee ?? undefined,
+          pickupZone: row.pickup_zone ?? row.pickupZone ?? "Campus",
         }));
 
         const hasNewOffer = items.some((item) => !seenOfferIdsRef.current.has(item.id));
@@ -729,14 +730,7 @@ export default function PartnerPage() {
       }}
     >
       <header className="mb-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-white tracking-tight">Partner Dashboard</h1>
-          {profile.email && (
-            <span className="text-sm font-mono text-slate-400">
-              {formatPartnerCode(profile.email)}
-            </span>
-          )}
-        </div>
+        <h1 className="text-2xl font-bold text-white tracking-tight">Partner Dashboard</h1>
         <p className="text-sm text-slate-400 mt-1">
           Manage your duty status and view open delivery offers.
         </p>
@@ -898,17 +892,105 @@ export default function PartnerPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {offers.map((offer) => (
-              <OfferCard
-                key={offer.id}
-                offer={offer}
-                onAccept={() => handleAccept(offer)}
-                onDecline={() => handleReject(offer)}
-                isWorking={workingOfferId === offer.id}
-                workingAction={workingAction}
-                error={offerErrors[offer.id] || null}
-              />
-            ))}
+            {offers.map((offer) => {
+              const isWorking = workingOfferId === offer.id;
+              return (
+                <div
+                  key={offer.id}
+                  className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      {offer.type === "Print" ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                          <Printer className="w-3.5 h-3.5" />
+                          Print
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                          <Package className="w-3.5 h-3.5" />
+                          Parcel
+                        </span>
+                      )}
+                      <span className="text-xs text-slate-500 font-mono">
+                        #{offer.jobId.slice(0, 8)}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleReject(offer)}
+                      disabled={isWorking}
+                      aria-label="Dismiss offer"
+                      className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* Header row: Amount */}
+                  {offer.deliveryFee != null && (
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-3xl font-black text-slate-900">
+                        ₹{offer.deliveryFee}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Route block */}
+                  <div className="relative pl-5 flex flex-col gap-3">
+                    <div className="absolute left-1.5 top-2 bottom-2 w-px bg-slate-200" />
+                    <div className="relative">
+                      <span className="absolute -left-5 top-1.5 w-2.5 h-2.5 rounded-full bg-emerald-600" />
+                      {offer.pickupZone ? (
+                        <p className="text-sm text-slate-500 line-clamp-2">
+                          {offer.pickupZone}
+                        </p>
+                      ) : (
+                        <p className="text-sm text-slate-400">Not specified</p>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <span className="absolute -left-5 top-1.5 w-0 h-0 border-l-[5px] border-r-[5px] border-t-[7px] border-l-transparent border-r-transparent border-t-slate-900" />
+                      {(offer as OfferItem & { dropPoint?: string | null })
+                        .dropPoint ? (
+                        <p className="text-sm text-slate-500 line-clamp-2">
+                          {
+                            (offer as OfferItem & { dropPoint?: string | null })
+                              .dropPoint
+                          }
+                        </p>
+                      ) : (
+                        <p className="text-sm text-slate-400">Not specified</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {offerErrors[offer.id] && (
+                    <p className="text-sm text-rose-600">{offerErrors[offer.id]}</p>
+                  )}
+
+                  <div className="flex flex-col gap-2 mt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleAccept(offer)}
+                      disabled={isWorking}
+                      className="w-full rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-bold py-3.5 transition disabled:opacity-50"
+                    >
+                      {isWorking && workingAction === "accept" ? "Accepting..." : "Accept"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleReject(offer)}
+                      disabled={isWorking}
+                      className="w-full py-1.5 text-sm font-medium text-slate-500 hover:text-slate-800 transition disabled:opacity-50"
+                    >
+                      {isWorking && workingAction === "reject" ? "Declining..." : "Decline"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
@@ -930,11 +1012,10 @@ export default function PartnerPage() {
               onClick={(e) => e.stopPropagation()}
             >
               <p className="text-[11px] font-bold uppercase tracking-wider text-brand-teal mb-1">
-                New order ringing
+                New order  ringing
               </p>
               <h2 className="text-xl font-bold text-white">
-                {offers[0].type} pickup
-                {offers[0].pickupZone ? ` at ${offers[0].pickupZone}` : ''}
+                {offers[0].type} pickup at {offers[0].pickupZone}
               </h2>
               <p className="text-sm text-slate-400 mt-1">
                 Accept within a minute or it goes to another partner.
