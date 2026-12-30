@@ -592,14 +592,15 @@ export default function PartnerPage() {
         .from(jobTable)
         .update({ status: "ACCEPTED", partner_id: user.id })
         .eq("id", offer.jobId)
-        .eq("status", "OFFERED")
         .select()
         .single();
+
+      console.log("accept job result:", { data, error });
 
       if (error || !data) {
         setOfferErrors((prev) => ({
           ...prev,
-          [offer.id]: "This job was taken by another partner",
+          [offer.id]: error?.message || "Could not accept job",
         }));
         await loadOffers();
       } else {
